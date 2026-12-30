@@ -7,7 +7,7 @@ One tool, `tools/lantern` (Python 3.11 or newer, standard library only), drives 
 tools/lantern repack --abi arm64-v8a            # official APK + our layer
 tools/lantern source --abi arm64-v8a --work /w  # compile Kodi, then the same packaging
 tools/lantern verify out/lantern-arm64-v8a-repack.apk
-tools/lantern package --stage arm64-v8a=DIR --stage armeabi-v7a=DIR   # one APK for both, out/lantern-tv.apk
+tools/lantern package --stage arm64-v8a=DIR --stage armeabi-v7a=DIR   # one APK for both, out/lantern.apk
 ```
 
 ## What you need

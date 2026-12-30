@@ -20,9 +20,7 @@ and Downloader follows it. It works only if the repository is public and the rel
 
 | Name | Content |
 | --- | --- |
-| `lantern-tv.apk` | arm64-v8a and armeabi-v7a, about 115 MB. The default |
-| `lantern-tv-arm64.apk` | arm64-v8a, about 75 MB |
-| `lantern-tv-arm32.apk` | armeabi-v7a, about 72 MB |
+| `lantern.apk` | arm64-v8a and armeabi-v7a, about 115 MB. The default |
 | `lantern-source.tar.gz` | complete source |
 | `SHA256SUMS` | hashes of the files above |
 
@@ -46,9 +44,7 @@ accept. Without it no update can be installed over an existing app. Keep two cop
    ```
    A=arm64-v8a=WORK/arm64-v8a/kodi/tools/android/packaging/xbmc
    B=armeabi-v7a=WORK/armeabi-v7a/kodi/tools/android/packaging/xbmc
-   tools/lantern package --stage $A --stage $B --hide-path WORK --out out/lantern-tv.apk
-   tools/lantern package --stage $A --hide-path WORK --out out/lantern-tv-arm64.apk
-   tools/lantern package --stage $B --hide-path WORK --out out/lantern-tv-arm32.apk
+   tools/lantern package --stage $A --stage $B --hide-path WORK --out out/lantern.apk
    ```
 
 4. Pack the source of the same commit:
@@ -65,7 +61,7 @@ accept. Without it no update can be installed over an existing app. Keep two cop
    tools/privacy_scan.py FOLDER out/*.apk out/lantern-source.tar.gz --word NAME
    ```
 
-8. Install `lantern-tv.apk` on a device with 32-bit and one with 64-bit Android, over the previous release too.
+8. Install `lantern.apk` on a device with 32-bit and one with 64-bit Android, over the previous release too.
 9. `cd out && sha256sum *.apk *.tar.gz > SHA256SUMS`
 10. Commit the exported files in the public repository, tag that commit, and make the release with `distro/release/NOTES.md` as its text.
-11. Download `lantern-tv.apk` through the address above on a TV, and compare its hash.
+11. Download `lantern.apk` through the address above on a TV, and compare its hash.

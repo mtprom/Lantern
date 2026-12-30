@@ -16,18 +16,16 @@ device. Expect problems, and please report them under Issues.
 
 | File | For |
 | --- | --- |
-| `lantern-tv.apk` | every supported device. It holds the 32-bit and the 64-bit version, and Android picks the right one |
-| `lantern-tv-arm64.apk` | smaller download for 64-bit Android |
-| `lantern-tv-arm32.apk` | smaller download for 32-bit Android, which most Fire TV sticks run |
+| `lantern.apk` | every supported device. It holds the 32-bit and the 64-bit version, and Android picks the right one |
 
-If you are not sure, take `lantern-tv.apk`. You need Android 7 or later and about 500 MB of free space. Fire TV sticks with Vega OS
+You need Android 7 or later and about 500 MB of free space. Fire TV sticks with Vega OS
 cannot run Android apps, so Lantern does not work on them.
 
 ## Install with Downloader
 
 1. On the TV, install the app Downloader from the app store and open it.
 2. Allow Downloader to install unknown apps. On Fire TV this is under Settings, My Fire TV, Developer options.
-3. Enter this address: `https://github.com/mtprom/lantern/releases/latest/download/lantern-tv.apk`
+3. Enter this address: `https://github.com/mtprom/lantern/releases/latest/download/lantern.apk`
 4. Choose Install when the download ends.
 
 ## Install with adb
@@ -36,7 +34,7 @@ Turn on USB or network debugging on the TV, then run on your computer:
 
 ```
 adb connect TV_ADDRESS
-adb install lantern-tv.apk
+adb install lantern.apk
 ```
 
 To update, install the newer file over the old one. Your library stays. Lantern installs next to Kodi and does not touch its data.
@@ -71,7 +69,7 @@ Each release has a `SHA256SUMS` file. The APK is signed with one key, whose cert
 `distro/release/signing-certificate.sha256`:
 
 ```
-apksigner verify --print-certs lantern-tv.apk
+apksigner verify --print-certs lantern.apk
 ```
 
 ## Build it yourself
