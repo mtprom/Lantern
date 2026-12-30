@@ -1,0 +1,9 @@
+# Calls newer than the minimum API level that are behind a version check.
+Main android/os/Environment.isExternalStorageManager()Z
+Main android/view/Window.getInsetsController()Landroid/view/WindowInsetsController;
+Main android/view/Window.setDecorFitsSystemWindows(Z)V
+Main android/view/WindowInsets$Type.navigationBars()I
+Main android/view/WindowInsets$Type.statusBars()I
+Main android/view/WindowInsetsController.hide(I)V
+Main android/view/WindowInsetsController.setSystemBarsBehavior(I)V
+Storage android/os/storage/StorageVolume.getDirectory()Ljava/io/File;

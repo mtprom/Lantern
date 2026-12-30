@@ -1,0 +1,95 @@
+{
+  "app": {
+    "name": "Lantern",
+    "id": "app.lantern.tv",
+    "company": "Lantern",
+    "revision": 1
+  },
+  "kodi": {
+    "repo": "https://github.com/xbmc/xbmc",
+    "tag": "22.0rc2-Piers",
+    "commit": "d686683a55d50e576dd282f53fb2bf9914931b38",
+    "commit_time": 1794264349,
+    "java_package": "org.xbmc.kodi"
+  },
+  "mirrors": [
+    "https://ftp.fau.de/xbmc",
+    "https://mirror.math.princeton.edu/pub/xbmc"
+  ],
+  "official_signer_sha256": "f517b44b5db5e62a6c1ec55ba47526db7de0d61f6ba26a7987520e293499b8d5",
+  "official_apks": {
+    "arm64-v8a": {
+      "path": "releases/android/arm64-v8a/kodi-22.0-Piers_rc2-arm64-v8a.apk",
+      "sha256": "396c13fae5e9c00b21d1ce923bb476120b59b73162422df5204de54c46f8f262",
+      "size": 78679416
+    },
+    "armeabi-v7a": {
+      "path": "releases/android/arm/kodi-22.0-Piers_rc2-armeabi-v7a.apk",
+      "sha256": "49d3bd7e34606a4ab38b133b5c768ba84de0ba52393aba11fc02a95d80d7d73b",
+      "size": 75525735
+    },
+    "x86": {
+      "path": "nightlies/android/x86/Piers/kodi-20261129-cbe6334a-Piers-x86.apk",
+      "sha256": "3e1af31bcf1decf9aff26c1ce0b8fe6718520063222de574f5f270c4fb3d174f",
+      "size": 78591886,
+      "note": "Nightly from the Piers branch, emulator testing only. Mirrors rotate nightlies, so this pin will expire."
+    }
+  },
+  "android": {
+    "min_sdk": 24,
+    "target_sdk": 37,
+    "platform": "android-37.0",
+    "build_tools": "37.0.0",
+    "ndk": "28.2.13676358",
+    "java_deps": [
+      "androidx.core:core:1.19.0",
+      "androidx.tvprovider:tvprovider:1.1.0",
+      "com.google.code.gson:gson:2.14.0"
+    ],
+    "java_deps_superseded": [
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+    ],
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.ACCESS_LOCAL_NETWORK",
+      "android.permission.MODIFY_AUDIO_SETTINGS",
+      "android.permission.BLUETOOTH",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.MANAGE_EXTERNAL_STORAGE",
+      "android.permission.RECORD_AUDIO",
+      "com.android.providers.tv.permission.READ_EPG_DATA",
+      "com.android.providers.tv.permission.WRITE_EPG_DATA",
+      "${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ]
+  },
+  "tmdb_api_key": "",
+  "require_addons": ["service.lantern.setup", "metadata.lantern.movies", "metadata.lantern.tvshows"],
+  "remove_addons": ["service.xbmc.versioncheck"],
+  "remove_assets": [
+    "media/splash.jpg",
+    "media/qr/kodilove/*",
+    "python*/lib/python*/ensurepip/*",
+    "python*/lib/python*/idlelib/*",
+    "python*/lib/python*/pydoc_data/*",
+    "python*/lib/python*/tkinter/*",
+    "python*/lib/python*/turtledemo/*",
+    "python*/lib/python*/turtle.py",
+    "python*/lib/python*/venv/*",
+    "python*/lib/python*/site-packages/Cryptodome/SelfTest/*",
+    "python*/lib/python*/site-packages/setuptools/tests/*"
+  ],
+  "credit": "Powered by Kodi. Not approved by or associated with the XBMC Foundation. This is free software under the GNU General Public License.",
+  "source": {
+    "binary_addons": {
+      "peripheral.joystick": "https://github.com/xbmc/peripheral.joystick 96d9c134eefc27c08da0f24e1a5f9536f7cb55b6"
+    },
+    "cmake_options": ["-DENABLE_DVDCSS=OFF"]
+  },
+  "repack": {
+    "remove_libs": ["libdvdnav-*.so"]
+  }
+}

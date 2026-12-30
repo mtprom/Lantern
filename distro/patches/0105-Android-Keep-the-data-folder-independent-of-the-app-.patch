@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:15:47 +0000
+Subject: [PATCH] [Android] Keep the data folder independent of the app's name
+
+It was named after APP_NAME, so a renamed build would look for its data in
+another folder than the tools that put files there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ xbmc/platform/android/activity/XBMCApp.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/xbmc/platform/android/activity/XBMCApp.cpp b/xbmc/platform/android/activity/XBMCApp.cpp
+index dd0e61c..d073fdb 100644
+--- a/xbmc/platform/android/activity/XBMCApp.cpp
++++ b/xbmc/platform/android/activity/XBMCApp.cpp
+@@ -1648,6 +1648,10 @@ void CXBMCApp::SetupEnv()
+   else
+     setenv("HOME", getenv("KODI_TEMP"), 0);
+ 
++  // The Java side and tools that prepare a device put files here, so the name does not follow
++  // APP_NAME
++  setenv("KODI_DATA", (std::string(getenv("HOME")) + "/.kodi").c_str(), 0);
++
+   std::string pythonPath;
+   if (xbmcHome.empty())
+     pythonPath = cacheDir + "/apk/assets/python" + CCompileInfo::GetPythonVersion();

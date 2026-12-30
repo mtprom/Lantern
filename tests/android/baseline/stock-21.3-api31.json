@@ -1,0 +1,84 @@
+{
+ "package": "org.xbmc.kodi",
+ "reached": true,
+ "window": {
+  "id": 10000,
+  "label": "Home"
+ },
+ "interactions": 3,
+ "confirm_presses": 3,
+ "seconds": 297.9,
+ "keys": [
+  {
+   "t": 26.5,
+   "key": "DPAD_CENTER",
+   "screen": "org.xbmc.kodi/.Splash",
+   "target": "continue"
+  },
+  {
+   "t": 50.4,
+   "key": "DPAD_CENTER",
+   "screen": "com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity",
+   "target": "While using the app"
+  },
+  {
+   "t": 70.4,
+   "key": "DPAD_CENTER",
+   "screen": "com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity",
+   "target": "Allow"
+  }
+ ],
+ "events": [
+  {
+   "t": 1.7,
+   "event": "launch",
+   "detail": "org.xbmc.kodi/.Splash Starting: Intent { cmp=org.xbmc.kodi/.Splash }"
+  },
+  {
+   "t": 21.9,
+   "event": "screen",
+   "detail": "org.xbmc.kodi/.Splash Info | Kodi requires access to your device media and files to function. Please allow this via the following dialogue box or Kodi will exit. | continue",
+   "screenshot": "01-screen.png"
+  },
+  {
+   "t": 26.5,
+   "event": "key",
+   "detail": "DPAD_CENTER towards 'continue'"
+  },
+  {
+   "t": 45.6,
+   "event": "screen",
+   "detail": "com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity Allow Kodi to record audio? | You can change this later in Settings > Apps | While using the app | Only this time | Don\u2019t allow",
+   "screenshot": "02-screen.png"
+  },
+  {
+   "t": 50.4,
+   "event": "key",
+   "detail": "DPAD_CENTER towards 'While using the app'"
+  },
+  {
+   "t": 65.4,
+   "event": "screen",
+   "detail": "com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity Allow Kodi to access photos and media on your device? | You can change this later in Settings > Apps | Allow | Don\u2019t allow",
+   "screenshot": "03-screen.png"
+  },
+  {
+   "t": 70.4,
+   "event": "key",
+   "detail": "DPAD_CENTER towards 'Allow'"
+  },
+  {
+   "t": 105.1,
+   "event": "screen",
+   "detail": "org.xbmc.kodi/org.xbmc.kodi.Splash ",
+   "screenshot": "04-screen.png"
+  },
+  {
+   "t": 280.2,
+   "event": "home",
+   "detail": "logcat Loading skin file: Home.xml, load type: KEEP_IN_MEMORY",
+   "screenshot": "05-home.png"
+  }
+ ],
+ "timing_note": "Emulated timings do not predict device timings."
+}

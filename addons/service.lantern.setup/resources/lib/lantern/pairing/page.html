@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Set up your TV</title>
+<style>
+:root{--bg:#f5f3f7;--card:#fff;--ink:#1d1922;--soft:#5a5263;--line:#8b8394;--go:#6a4a86;--goink:#fff;--bad:#a3160b;--good:#1c6330}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1922;--card:#26222b;--ink:#f1eff3;--soft:#ada6b4;--line:#8b8394;--go:#c0afcf;--goink:#1d1922;--bad:#ff9d92;--good:#8fdca4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:1rem 1rem 4rem}
+h1{font-size:1.5rem;margin:.5rem 0 1rem}
+h2{font-size:1.125rem;margin:0 0 .5rem}
+section,fieldset{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:1rem;margin:0 0 1rem;min-width:0}
+legend{font-weight:600;padding:0 .25rem}
+label{display:block;font-weight:600;margin:.75rem 0 .25rem}
+.hint{color:var(--soft);font-size:.9375rem;margin:.25rem 0}
+input,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:.625rem;min-height:3rem}
+.check{display:flex;align-items:center;gap:.75rem;min-height:3rem}.check input{width:1.5rem;min-height:1.5rem;margin:0}
+button{font:inherit;font-weight:600;min-height:3rem;border-radius:.5rem;border:1px solid var(--go);background:transparent;color:var(--go);padding:.5rem 1rem;width:100%;margin:.5rem 0 0;text-align:left;overflow-wrap:anywhere}
+button.go{background:var(--go);color:var(--goink);text-align:center}
+button.mid{text-align:center}
+button:disabled{opacity:.55}
+h1:focus{outline:none}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#code{font-size:1.75rem;letter-spacing:.35em;text-transform:uppercase;text-align:center;font-family:ui-monospace,monospace}
+#status{position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:.75rem 1rem}
+#status:empty{display:none}
+.bad{color:var(--bad)}.good{color:var(--good)}
+ul{list-style:none;margin:0;padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title" tabindex="-1">Set up your TV</h1>
+<noscript><section>This page needs JavaScript to protect your login. Please turn it on, or set up on the TV with the remote.</section></noscript>
+
+<form id="codeform" hidden>
+<section>
+<label for="code">Code shown on the TV</label>
+<input id="code" name="code" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+<button class="go">Continue</button>
+</section>
+</form>
+
+<div id="setup" hidden>
+<section id="foundbox" aria-labelledby="foundtitle">
+<h2 id="foundtitle">Found on your network</h2>
+<p class="hint" id="foundhint">Looking…</p>
+<ul id="found"></ul>
+</section>
+<form id="form">
+<fieldset>
+<legend>Where your media is</legend>
+<label for="kind">Type of server</label>
+<select id="kind">
+<option value="smb">Windows, NAS or Mac share (SMB)</option>
+<option value="nfs">NFS</option>
+<option value="davs">WebDAV, secure (https)</option>
+<option value="dav">WebDAV (http)</option>
+<option value="https">Web server, secure (https)</option>
+<option value="http">Web server (http)</option>
+</select>
+<label for="host">Server address</label>
+<input id="host" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="url" aria-describedby="hosthint">
+<p class="hint" id="hosthint">For example 192.168.1.10 or nas. You can also paste a whole address.</p>
+<label for="path">Folder</label>
+<input id="path" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="pathhint">
+<p class="hint" id="pathhint">For example media/movies. Leave empty and test the connection to see a list.</p>
+<ul id="folders" aria-label="Folders on this server"></ul>
+<label for="content">What is in it</label>
+<select id="content">
+<option value="mixed">Work it out for me</option>
+<option value="movies">Movies</option>
+<option value="tvshows">TV shows</option>
+<option value="musicvideos">Music videos</option>
+<option value="music">Music</option>
+</select>
+</fieldset>
+<fieldset id="login">
+<legend>Login, if the server asks for one</legend>
+<label for="user">User name</label>
+<input id="user" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="pass">Password</label>
+<input id="pass" type="password" autocomplete="off">
+<button type="button" id="show" class="mid" aria-pressed="false">Show password</button>
+<p class="hint">Encrypted on its way to the TV. The TV stores it unencrypted, as Kodi does.</p>
+<p class="hint bad" id="plain" hidden>This type of server does not encrypt logins. The TV will send this one readable over your network whenever it plays something.</p>
+</fieldset>
+<fieldset>
+<legend>Live TV, optional</legend>
+<label for="live">Live TV playlist address</label>
+<input id="live" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="url" maxlength="2048" aria-describedby="livehint">
+<p class="hint" id="livehint">The M3U address from your TV provider, for example https://example.com/list.m3u. You can send it without a folder.</p>
+<p class="hint">It often holds your login. It is encrypted on its way to the TV, and the TV does not show it.</p>
+<p class="hint bad" id="liveplain" hidden>This address starts with http://, so the TV asks for it unencrypted over the internet. Use https:// if your provider offers it.</p>
+</fieldset>
+<section id="queue" hidden><h2>Also adding</h2><ul id="queued"></ul></section>
+<button type="button" id="test" class="mid">Test connection</button>
+<button type="button" id="more" class="mid">Keep this and add another folder</button>
+<label class="check"><input type="checkbox" id="autoplay"> Start playing when it is ready</label>
+<button class="go" id="send">Add to the TV</button>
+</form>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+/* ---- Encryption: the same construction as pairing/crypto.py ---- */
+var LanternCrypto=(function(){
+var K=[],H0=[];
+(function(){var n=2,i=0;function frac(x){return (x-Math.floor(x))*4294967296|0}
+for(;i<64;n++){var p=true;for(var f=2;f*f<=n;f++)if(n%f===0){p=false;break}
+if(p){if(i<8)H0[i]=frac(Math.pow(n,1/2));K[i++]=frac(Math.pow(n,1/3))}}})();
+function sha256(m){
+var len=m.length,total=((len+72)>>6)<<6,b=new Uint8Array(total),v=new DataView(b.buffer),h=H0.slice(),w=new Int32Array(64);
+b.set(m);b[len]=128;v.setUint32(total-8,Math.floor(len/536870912));v.setUint32(total-4,len<<3);
+function r(x,n){return x>>>n|x<<32-n}
+for(var o=0;o<total;o+=64){var i,s=h.slice();
+for(i=0;i<64;i++){if(i<16)w[i]=v.getInt32(o+i*4);else{var x=w[i-15],y=w[i-2];
+w[i]=w[i-16]+(r(x,7)^r(x,18)^x>>>3)+w[i-7]+(r(y,17)^r(y,19)^y>>>10)|0}
+var t1=s[7]+(r(s[4],6)^r(s[4],11)^r(s[4],25))+(s[4]&s[5]^~s[4]&s[6])+K[i]+w[i]|0,
+t2=(r(s[0],2)^r(s[0],13)^r(s[0],22))+(s[0]&s[1]^s[0]&s[2]^s[1]&s[2])|0;
+s=[t1+t2|0,s[0],s[1],s[2],s[3]+t1|0,s[4],s[5],s[6]]}
+for(i=0;i<8;i++)h[i]=h[i]+s[i]|0}
+var out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach(function(x,i){ov.setInt32(i*4,x)});return out}
+function cat(){var n=0,a=arguments,i;for(i=0;i<a.length;i++)n+=a[i].length;var o=new Uint8Array(n);n=0;
+for(i=0;i<a.length;i++){o.set(a[i],n);n+=a[i].length}return o}
+function hmac(key,data){var k=new Uint8Array(64);k.set(key.length>64?sha256(key):key);
+return sha256(cat(k.map(function(x){return x^92}),sha256(cat(k.map(function(x){return x^54}),data))))}
+function x25519(scalar,point){
+var P=(BigInt(1)<<BigInt(255))-BigInt(19),N=BigInt(0),I=BigInt(1),A=BigInt(121665);
+function num(b){var n=N;for(var i=31;i>=0;i--)n=n<<BigInt(8)|BigInt(b[i]);return n}
+function mod(x){x%=P;return x<N?x+P:x}
+var k=Uint8Array.from(scalar);k[0]&=248;k[31]=k[31]&127|64;
+var q=Uint8Array.from(point);q[31]&=127;
+var x1=num(q),x2=I,z2=N,x3=x1,z3=I;
+function step(){var a=x2+z2,b=x2-z2,aa=mod(a*a),bb=mod(b*b),da=mod((x3-z3)*a),cb=mod((x3+z3)*b),e=aa-bb;
+x3=mod((da+cb)*(da+cb));z3=mod(x1*mod((da-cb)*(da-cb)));x2=mod(aa*bb);z2=mod(e*(aa+A*e))}
+function swap(){var t=x2;x2=x3;x3=t;t=z2;z2=z3;z3=t}
+for(var t=254;t>=0;t--){var bit=k[t>>3]>>(t&7)&1;if(bit)swap();step();if(bit)swap()}
+var r=I,b=z2,e=P-BigInt(2);while(e>N){if(e&I)r=r*b%P;b=b*b%P;e>>=I}
+var n=mod(x2*r),out=new Uint8Array(32);for(var i=0;i<32;i++){out[i]=Number(n&BigInt(255));n>>=BigInt(8)}return out}
+function b64(b){var s="";b.forEach(function(x){s+=String.fromCharCode(x)});return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"")}
+function unb64(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)})}
+function utf8(s){return new TextEncoder().encode(s)}
+function seal(server,secret,purpose,text,priv,salt){
+priv=priv||crypto.getRandomValues(new Uint8Array(32));salt=salt||crypto.getRandomValues(new Uint8Array(16));
+var base=new Uint8Array(32);base[0]=9;
+var pub=x25519(priv,base),root=hmac(salt,cat(x25519(priv,server),secret)),ctx=cat(utf8("lantern-pair-v1"),server,pub),
+enc=hmac(root,cat(ctx,[1])),mac=hmac(root,cat(ctx,[2])),body=utf8(text);
+for(var i=0;i<body.length;i+=32){var c=new Uint8Array(4);new DataView(c.buffer).setUint32(0,i/32);
+var pad=hmac(enc,c);for(var j=0;j<32&&i+j<body.length;j++)body[i+j]^=pad[j]}
+return{key:b64(pub),salt:b64(salt),body:b64(body),tag:b64(hmac(mac,cat(utf8(purpose),[0],body)))}}
+return{sha256:sha256,x25519:x25519,seal:seal,b64:b64,unb64:unb64,utf8:utf8,cat:cat}
+})();
+/* ---- The page ---- */
+(function(){
+if(typeof document==="undefined")return;
+var $=function(id){return document.getElementById(id)},server=null,secret=null,via=null,queue=[],folderBase="",
+status=$("status"),busy=false;
+var PROBLEMS={
+unreachable:"The TV cannot reach that server. Check the address and that the server is on.",
+login:"The server refused that login, or it needs one.",
+notfound:"The server answered, but that folder does not exist.",
+tls:"The server's security certificate is not trusted by the TV.",
+other:"The server answered, but the folder could not be opened. Check the folder and the login.",
+playlist:"The server answered, but there is no channel list at that address. Check the address.",
+write:"The TV could not save the settings. Nothing was changed."};
+function say(text,kind){status.className=kind||"";status.textContent=text}
+function clear(el){while(el.firstChild)el.removeChild(el.firstChild)}
+function setBusy(on){busy=on;["test","more","send"].forEach(function(id){$(id).disabled=on})}
+function wait(ms){return new Promise(function(done){setTimeout(done,ms)})}
+function Problem(text,code){this.text=text;this.code=code}
+/* A phone on weak Wi-Fi loses requests, and one that slept wakes up without a connection, so ask again for a while. */
+function reach(path,options,tries){
+var stop=new AbortController(),timer=setTimeout(function(){stop.abort()},12000),o=Object.assign({cache:"no-store",signal:stop.signal},options);
+return fetch(path,o).then(function(r){return r.json()}).then(function(r){clearTimeout(timer);return r},function(e){
+clearTimeout(timer);if(!tries)throw e;return wait(1000).then(function(){return reach(path,options,tries-1)})})}
+function get(path,tries){return reach(path,{},tries||0)}
+function call(purpose,data){
+var box=LanternCrypto.seal(server,secret,purpose,JSON.stringify(data)),apply=purpose==="apply";box.via=via;
+/* The TV recognises the same request and does not run it twice. */
+return reach("/api/"+purpose,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(box)},4)
+.then(function(reply){
+if(reply.error==="code")throw new Problem("That code is not right. "+reply.left+(reply.left===1?" try":" tries")+" left.","code");
+if(reply.error==="locked")throw new Problem("Too many wrong codes. Get a new code on the TV, then open the new address.","locked");
+if(reply.error==="invalid")throw new Problem("Please check what you typed: "+reply.message+".");
+if(reply.error==="busy")throw new Problem("The TV is still working on the last request. Try again in a moment.","busy");
+if(reply.error==="finished")throw new Problem("The TV has already been set up. To add more, open setup on the TV again.");
+if(!reply.job)throw new Problem("The TV did not understand the request. Reload this page.");
+return poll("/api/job?id="+encodeURIComponent(reply.job),Date.now()+(apply?300000:60000),apply)},
+function(e){if(apply)throw new Problem("No answer from the TV. Look at its screen: if your media is being added there, you are done. If not, try again.");throw e})}
+/* Once the TV has the folders, losing the connection says nothing about whether they were added. */
+function poll(path,end,apply){return wait(400).then(function(){return get(path,apply?15:4)}).then(function(r){
+if(r.done){if(apply&&r.ok)get(path+"&seen=1").catch(function(){});return r}
+if(r.error){if(apply)return{lost:true};throw new Problem("The TV stopped waiting. Try again.")}
+if(Date.now()>end){if(apply)return{lost:true};throw new Problem("The TV is taking too long. Try again.")}
+return poll(path,end,apply)},function(e){if(apply)return{lost:true};throw e})}
+function failed(e){setBusy(false);
+say(e instanceof Problem?e.text:"No answer from the TV. Make sure this phone is on the same network and the setup screen is still open.","bad")}
+
+function connect(){
+return get("/api/hello",4).then(function(h){server=LanternCrypto.unb64(h.key);
+$("title").textContent="Set up "+h.name;document.title="Set up "+h.name})}
+function unlock(){
+say("Connecting to the TV…");
+return call("found",{}).then(function(r){
+$("codeform").hidden=true;$("setup").hidden=false;say("");$("title").focus();showFound(r.found)})}
+function showFound(list){
+var ul=$("found");clear(ul);
+$("foundhint").textContent=list.length?"Tap one to fill in the form.":"Nothing yet. Type the address of your server below.";
+list.forEach(function(item){add(ul,item.label,function(){fill(item.url);$(item.login?"user":"content").focus();
+say(item.login?"This one needs a login.":"Filled in. Test it or add it to the TV.")})})}
+function add(ul,text,action){var li=document.createElement("li"),b=document.createElement("button");
+b.type="button";b.textContent=text;b.addEventListener("click",action);li.appendChild(b);ul.appendChild(li);return b}
+
+function decode(s){try{return decodeURIComponent(s)}catch(e){return s}}
+function web(){return !/^(smb|nfs)$/.test($("kind").value)}
+/* Accepts smb://host/a, \\host\a, https://user@host/a and plain host/a. */
+function fill(text){
+var t=text.trim(),m=/^([a-z]+):\/\/(.*)$/i.exec(t);
+if(/^\\\\/.test(t)){t=t.slice(2).replace(/\\/g,"/");$("kind").value="smb"}
+else if(m){var k=m[1].toLowerCase();if(k==="cifs")k="smb";if(k==="webdav")k="dav";if(k==="webdavs")k="davs";
+if(!$("kind").querySelector('option[value="'+k+'"]'))return;$("kind").value=k;t=m[2]}
+var cut=t.indexOf("/"),host=cut<0?t:t.slice(0,cut),path=cut<0?"":t.slice(cut+1),at=host.lastIndexOf("@");
+if(at>=0){var who=host.slice(0,at).split(":");host=host.slice(at+1);$("user").value=decode(who[0]);if(who[1])$("pass").value=decode(who.slice(1).join(":"))}
+$("host").value=host;if(m||path)$("path").value=decode(path).replace(/\/+$/,"");
+kindChanged()}
+function url(path){
+var clean=path.replace(/\\/g,"/").split("/").filter(Boolean);
+if(web())clean=clean.map(encodeURIComponent);
+return $("kind").value+"://"+$("host").value.trim()+"/"+clean.map(function(p){return p+"/"}).join("")}
+function login(){return $("kind").value==="nfs"?{username:"",password:""}:{username:$("user").value,password:$("user").value?$("pass").value:""}}
+function kindChanged(){var k=$("kind").value;$("login").hidden=k==="nfs";$("plain").hidden=!(k==="http"||k==="dav");clear($("folders"))}
+
+function check(){
+if(!$("host").value.trim()){$("host").focus();throw new Problem("Type the address of your server first.")}
+if($("pass").value&&!$("user").value&&$("kind").value!=="nfs"){$("user").focus();throw new Problem("Type the user name that goes with the password.")}}
+function test(){
+check();setBusy(true);say("The TV is trying to connect…");
+var l=login(),path=$("path").value;
+return call("test",{url:url(path),username:l.username,password:l.password}).then(function(r){
+setBusy(false);clear($("folders"));
+if(!r.ok){say(PROBLEMS[r.problem]||PROBLEMS.other,"bad");return false}
+(r.folders||[]).forEach(function(name){add($("folders"),"Open "+(web()?decode(name):name),function(){
+var base=path.replace(/[\/\\]+$/,"");$("path").value=(base?base+"/":"")+(web()?decode(name):name);clear($("folders"));attempt(test)})});
+if(r.choose)say("Connected. Now choose a folder from the list.","good");
+else say("Connected. The TV can open this folder"+(r.folders&&r.folders.length?", or pick one inside it.":"."),"good");
+return true})}
+function source(){
+check();var path=$("path").value.replace(/[\/\\]+$/,""),l=login();
+if(!web()&&!path){throw new Problem("Choose a folder first. Test the connection to see what the server offers.")}
+var name=path.split(/[\/\\]/).filter(Boolean).pop()||$("host").value.trim();
+var s={name:name.slice(0,80),url:url(path),content:$("content").value};
+if(l.username){s.username=l.username;s.password=l.password}
+return s}
+function showQueue(){var ul=$("queued");clear(ul);$("queue").hidden=!queue.length;
+queue.forEach(function(s,i){var b=add(ul,"Remove "+s.name,function(){queue.splice(i,1);showQueue();say("Removed "+s.name+".")});b.title=s.url})}
+function more(){
+var s=source();queue.push(s);showQueue();$("path").value="";clear($("folders"));$("path").focus();
+say("Kept "+s.name+". Now choose the next folder.","good")}
+function send(){
+var list=queue.slice(),live=$("live").value.trim();
+if(live&&live.indexOf("://")<0)live="http://"+live;
+if(!list.length&&!live||$("path").value||web()&&$("host").value||live&&!list.length&&$("host").value)list.push(source());
+var seen={};list=list.filter(function(s){return seen[s.url]?false:seen[s.url]=true});
+var only=!list.length,data={version:1,name:"",sources:list,autoplay:$("autoplay").checked?"first":null};
+if(live)data.live_tv=live;
+setBusy(true);say(only?"The TV is trying the playlist…":"The TV is adding your media…");
+return call("apply",data).then(function(r){
+if(!r.ok&&!r.lost){setBusy(false);
+say((r.failed&&r.failed.length?r.failed.join(", ")+": ":"")+(PROBLEMS[r.problem]||PROBLEMS.other),"bad");return}
+$("setup").hidden=true;$("pass").value="";$("live").value="";queue=[];secret=null;
+$("title").textContent=r.ok?"Done":"Look at the TV";$("title").focus();
+if(r.ok)say(only?"Live TV is ready on the TV. You can close this page.":live?"Your media and Live TV are on the TV. You can close this page.":"Your media is on the TV. You can close this page.","good");
+else if(only)say("The TV has the playlist address and carries on by itself. This phone lost touch with it, so the TV shows how it went. You can close this page.");
+else say("The TV has your folders and carries on by itself. This phone lost touch with it, so the TV shows how it went. You can close this page.")})}
+function attempt(f){if(busy)return;try{Promise.resolve(f()).catch(failed)}catch(e){failed(e)}}
+
+$("codeform").addEventListener("submit",function(e){e.preventDefault();
+var c=$("code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+if(c.length!==6){say("The code has 6 letters and digits.","bad");$("code").focus();return}
+via="code";secret=LanternCrypto.utf8("code"+c);
+unlock().catch(function(err){failed(err);$("code").focus();$("code").select()})});
+$("form").addEventListener("submit",function(e){e.preventDefault();attempt(send)});
+$("test").addEventListener("click",function(){attempt(test)});
+$("more").addEventListener("click",function(){attempt(more)});
+$("kind").addEventListener("change",kindChanged);
+$("live").addEventListener("input",function(){$("liveplain").hidden=!/^\s*http:/i.test($("live").value)});
+$("host").addEventListener("change",function(){if(/[\/\\@]/.test($("host").value))fill($("host").value)});
+$("show").addEventListener("click",function(){var on=$("pass").type==="password";$("pass").type=on?"text":"password";
+this.textContent=on?"Hide password":"Show password";this.setAttribute("aria-pressed",String(on))});
+
+var hash=location.hash.slice(1);
+if(typeof BigInt==="undefined"||!window.fetch||!window.crypto||!crypto.getRandomValues){
+say("This browser is too old to protect your login, so this page will not send anything. Use another browser, or the TV remote.","bad");return}
+connect().then(function(){
+if(/^[\w-]{22}$/.test(hash)){
+/* Keep the secret out of the address bar and the history. */
+history.replaceState(null,"","/");
+via="qr";secret=LanternCrypto.cat(LanternCrypto.utf8("qr"),LanternCrypto.unb64(hash));
+return unlock().catch(function(e){if(e.code!=="code")throw e;$("codeform").hidden=false;$("code").focus();
+say("That QR code is out of date. Type the code shown on the TV now.","bad")})}
+$("codeform").hidden=false;$("code").focus()}).catch(failed);
+})();
+</script>
+</body>
+</html>

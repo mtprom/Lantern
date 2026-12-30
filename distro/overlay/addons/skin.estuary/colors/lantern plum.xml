@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<colors>
+	<color name="ln_bg">FF26112A</color>
+	<color name="ln_tile">FF301C30</color>
+	<color name="ln_glow">FF8A3F7E</color>
+	<color name="ln_accent">FFDD9AD2</color>
+	<color name="ln_on_accent">FF260F22</color>
+	<color name="ln_text">FFFAF0F7</color>
+	<color name="ln_dim">FFC6A9BF</color>
+	<color name="primary_background">FF4F2449</color>
+	<color name="secondary_background">338A3F7E</color>
+	<color name="dialog_tint">FF301C30</color>
+	<color name="dialog_header_tint">FF7A3C70</color>
+	<color name="button_focus">FF7A3C70</color>
+	<color name="button_alt_focus">807A3C70</color>
+	<color name="selected">FFDD9AD2</color>
+	<color name="blue">FFDD9AD2</color>
+</colors>

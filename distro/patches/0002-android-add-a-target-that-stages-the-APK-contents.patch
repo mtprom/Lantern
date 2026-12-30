@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern build <build@localhost>
+Date: Tue, 29 Dec 2026 08:25:16 +0000
+Subject: [PATCH 2/2] [android] add a target that stages the APK contents
+
+make apk ends in the Gradle wrapper, which downloads Gradle, its Android
+plugin and their dependencies without pinned checksums. make stage stops
+before that and leaves xbmc/assets and xbmc/lib for another packager.
+---
+ cmake/scripts/android/Install.cmake | 2 +-
+ tools/android/packaging/Makefile.in | 6 +++++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/cmake/scripts/android/Install.cmake b/cmake/scripts/android/Install.cmake
+index cf77e44..f8f668b 100644
+--- a/cmake/scripts/android/Install.cmake
++++ b/cmake/scripts/android/Install.cmake
+@@ -156,7 +156,7 @@ endif()
+ 
+ find_program(MAKE_EXECUTABLE make REQUIRED)
+ 
+-foreach(target apk apk-clean)
++foreach(target apk stage apk-clean)
+   add_custom_target(${target}
+       COMMAND env PATH=${NATIVEPREFIX}/bin:$ENV{PATH} ${MAKE_EXECUTABLE} -j1
+               -C ${CMAKE_BINARY_DIR}/tools/android/packaging
+diff --git a/tools/android/packaging/Makefile.in b/tools/android/packaging/Makefile.in
+index a1cdf7f..4425bee 100644
+--- a/tools/android/packaging/Makefile.in
++++ b/tools/android/packaging/Makefile.in
+@@ -42,6 +42,10 @@ all: apk
+ 
+ apk: apk-clean sharedapk package
+ 
++# Everything that goes into the APK from the native build, for packaging without Gradle:
++# xbmc/assets and xbmc/lib/$(CPU)
++stage: apk-clean sharedapk libs python
++
+ xbmc/assets:
+ 	mkdir -p xbmc/assets
+ 
+@@ -115,5 +119,5 @@ apk-clean:
+ 	rm -f xbmc/res/drawable-xxxhdpi/applaunch_screen.png
+ 	rm -rf assets
+ 
+-.PHONY: force libs assets python sharedapk res package
++.PHONY: force libs assets python sharedapk res package stage
+ 

@@ -1,0 +1,68 @@
+From 9564b9b0e7bb7384241eac013c31b00d95c1a218 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 01:29:02 +0000
+Subject: [PATCH] Python: Add xbmc.setDefaultVideoVersion to choose the version
+ of a movie that plays
+
+---
+ xbmc/interfaces/legacy/ModuleXbmc.cpp | 20 ++++++++++++++++++++
+ xbmc/interfaces/legacy/ModuleXbmc.h   |  5 +++++
+ 2 files changed, 25 insertions(+)
+
+diff --git a/xbmc/interfaces/legacy/ModuleXbmc.cpp b/xbmc/interfaces/legacy/ModuleXbmc.cpp
+index 0ffb3b3..7a464e1 100644
+--- a/xbmc/interfaces/legacy/ModuleXbmc.cpp
++++ b/xbmc/interfaces/legacy/ModuleXbmc.cpp
+@@ -50,6 +50,8 @@
+ #include "utils/SystemInfo.h"
+ #include "utils/XTimeUtils.h"
+ #include "utils/log.h"
++#include "video/VideoDatabase.h"
++#include "video/VideoManagerTypes.h"
+ 
+ #include <vector>
+ 
+@@ -189,6 +191,24 @@ namespace XBMCAddon
+       return CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_LOOKANDFEEL_SKIN);
+     }
+ 
++    bool setDefaultVideoVersion(int movieId, int fileId)
++    {
++      XBMC_TRACE;
++      DelayedCallGuard dg;
++      CVideoDatabase db;
++      if (!db.Open())
++        return false;
++      const int version{db.GetSingleValueInt(
++          db.PrepareSQL("SELECT COUNT(1) FROM videoversion WHERE idMedia=%i AND idFile=%i AND "
++                        "media_type='%s' AND itemType=%i",
++                        movieId, fileId, MediaTypeMovie, static_cast<int>(VideoAssetType::VERSION)))};
++      if (version != 1 ||
++          !db.SetDefaultVideoVersion(VideoDbContentType::MOVIES, movieId, fileId))
++        return false;
++      CVideoDatabase::AnnounceUpdate(MediaTypeMovie, movieId); // lists show the new file
++      return true;
++    }
++
+     String getLanguage(int format /* = CLangCodeExpander::ENGLISH_NAME */, bool region /*= false*/)
+     {
+       XBMC_TRACE;
+diff --git a/xbmc/interfaces/legacy/ModuleXbmc.h b/xbmc/interfaces/legacy/ModuleXbmc.h
+index 74dd5dd..4d66b94 100644
+--- a/xbmc/interfaces/legacy/ModuleXbmc.h
++++ b/xbmc/interfaces/legacy/ModuleXbmc.h
+@@ -296,6 +296,11 @@ namespace XBMCAddon
+     String getSkinDir();
+ #endif
+ 
++    /// Make one file of a movie with several versions the one that plays by default.
++    /// movieId and fileId are those of the video database. Returns false if the file is not a
++    /// version of that movie. Not reachable over JSON-RPC.
++    bool setDefaultVideoVersion(int movieId, int fileId);
++
+ #ifdef DOXYGEN_SHOULD_USE_THIS
+     ///
+     /// \ingroup python_xbmc
+-- 
+2.43.0
+

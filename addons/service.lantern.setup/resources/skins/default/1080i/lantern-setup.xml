@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <defaultcontrol always="false">210</defaultcontrol>
+  <backgroundcolor>ln_bg</backgroundcolor>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ln_bg">lantern-white.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>16</width>
+      <height>1080</height>
+      <texture colordiffuse="ln_accent">lantern-white.png</texture>
+    </control>
+    <control type="image">
+      <left>1724</left>
+      <top>84</top>
+      <width>80</width>
+      <height>80</height>
+      <texture>lantern-mark.png</texture>
+    </control>
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(mode),setup)</visible>
+      <control type="label">
+        <left>120</left>
+        <top>90</top>
+        <width>1680</width>
+        <height>70</height>
+        <font>font45_title</font>
+        <textcolor>ln_text</textcolor>
+        <label>$INFO[Window.Property(title)]</label>
+      </control>
+      <control type="label">
+        <left>120</left>
+        <top>220</top>
+        <width>760</width>
+        <height>50</height>
+        <font>font32_title</font>
+        <textcolor>ln_accent</textcolor>
+        <label>$ADDON[service.lantern.setup 30011]</label>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(url))</visible>
+        <control type="textbox">
+          <left>120</left>
+          <top>275</top>
+          <width>720</width>
+          <height>80</height>
+          <font>font27</font>
+          <textcolor>ln_dim</textcolor>
+          <label>$ADDON[service.lantern.setup 30012]</label>
+        </control>
+        <control type="image">
+          <left>120</left>
+          <top>370</top>
+          <width>400</width>
+          <height>400</height>
+          <texture colordiffuse="FFFFFFFF">lantern-white.png</texture>
+        </control>
+        <control type="image" id="110">
+          <left>130</left>
+          <top>380</top>
+          <width>380</width>
+          <height>380</height>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <left>120</left>
+          <top>795</top>
+          <width>760</width>
+          <height>40</height>
+          <font>font27</font>
+          <textcolor>ln_dim</textcolor>
+          <label>$ADDON[service.lantern.setup 30013]</label>
+        </control>
+        <control type="label">
+          <left>120</left>
+          <top>840</top>
+          <width>760</width>
+          <height>50</height>
+          <font>font32_title</font>
+          <textcolor>ln_text</textcolor>
+          <label>$INFO[Window.Property(url)]</label>
+        </control>
+        <control type="label">
+          <left>120</left>
+          <top>895</top>
+          <width>760</width>
+          <height>70</height>
+          <font>font45_title</font>
+          <textcolor>ln_accent</textcolor>
+          <label>$INFO[Window.Property(code)]</label>
+        </control>
+      </control>
+      <control type="textbox">
+        <left>120</left>
+        <top>290</top>
+        <width>720</width>
+        <height>200</height>
+        <font>font30_title</font>
+        <textcolor>ln_text</textcolor>
+        <label>$INFO[Window.Property(phone_note)]</label>
+        <visible>String.IsEmpty(Window.Property(url))</visible>
+      </control>
+      <control type="button" id="212">
+        <left>120</left>
+        <top>480</top>
+        <width>420</width>
+        <height>84</height>
+        <font>font30_title</font>
+        <textcolor>ln_text</textcolor>
+        <focusedcolor>ln_on_accent</focusedcolor>
+        <textoffsetx>30</textoffsetx>
+        <align>left</align>
+        <aligny>center</aligny>
+        <label>$ADDON[service.lantern.setup 30016]</label>
+        <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+        <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+        <onright>200</onright>
+        <onup>212</onup>
+        <ondown>212</ondown>
+        <visible>!String.IsEmpty(Window.Property(locked))</visible>
+      </control>
+      <control type="label">
+        <left>980</left>
+        <top>220</top>
+        <width>820</width>
+        <height>50</height>
+        <font>font32_title</font>
+        <textcolor>ln_accent</textcolor>
+        <label>$ADDON[service.lantern.setup 30020]</label>
+      </control>
+      <control type="label">
+        <left>980</left>
+        <top>275</top>
+        <width>820</width>
+        <height>40</height>
+        <font>font27</font>
+        <textcolor>ln_dim</textcolor>
+        <label>$INFO[Window.Property(search_note)]</label>
+      </control>
+      <control type="list" id="200">
+        <left>980</left>
+        <top>335</top>
+        <width>820</width>
+        <height>448</height>
+        <orientation>vertical</orientation>
+        <scrolltime>150</scrolltime>
+        <onleft>212</onleft>
+        <onup>200</onup>
+        <ondown>210</ondown>
+        <visible>Integer.IsGreater(Container(200).NumItems,0)</visible>
+        <itemlayout width="820" height="112">
+          <control type="image">
+            <width>820</width>
+            <height>104</height>
+            <texture colordiffuse="ln_tile">lantern-white.png</texture>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>8</top>
+            <width>760</width>
+            <height>50</height>
+            <font>font30_title</font>
+            <textcolor>ln_text</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>54</top>
+            <width>760</width>
+            <height>40</height>
+            <font>font27</font>
+            <textcolor>ln_dim</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout condition="Control.HasFocus(200)" width="820" height="112">
+          <control type="image">
+            <width>820</width>
+            <height>104</height>
+            <texture colordiffuse="ln_accent">lantern-white.png</texture>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>8</top>
+            <width>760</width>
+            <height>50</height>
+            <font>font30_title</font>
+            <textcolor>ln_on_accent</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>54</top>
+            <width>760</width>
+            <height>40</height>
+            <font>font27</font>
+            <textcolor>ln_on_accent</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+        <focusedlayout condition="!Control.HasFocus(200)" width="820" height="112">
+          <control type="image">
+            <width>820</width>
+            <height>104</height>
+            <texture colordiffuse="ln_tile">lantern-white.png</texture>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>8</top>
+            <width>760</width>
+            <height>50</height>
+            <font>font30_title</font>
+            <textcolor>ln_text</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>54</top>
+            <width>760</width>
+            <height>40</height>
+            <font>font27</font>
+            <textcolor>ln_dim</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="button" id="210">
+        <left>980</left>
+        <top>805</top>
+        <width>820</width>
+        <height>84</height>
+        <font>font30_title</font>
+        <textcolor>ln_text</textcolor>
+        <focusedcolor>ln_on_accent</focusedcolor>
+        <textoffsetx>30</textoffsetx>
+        <align>left</align>
+        <aligny>center</aligny>
+        <label>$ADDON[service.lantern.setup 30024]</label>
+        <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+        <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+        <onup>200</onup>
+        <ondown>211</ondown>
+        <onleft>212</onleft>
+      </control>
+      <control type="button" id="211">
+        <left>980</left>
+        <top>901</top>
+        <width>820</width>
+        <height>84</height>
+        <font>font30_title</font>
+        <textcolor>ln_dim</textcolor>
+        <focusedcolor>ln_on_accent</focusedcolor>
+        <textoffsetx>30</textoffsetx>
+        <align>left</align>
+        <aligny>center</aligny>
+        <label>$ADDON[service.lantern.setup 30025]</label>
+        <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+        <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+        <onup>210</onup>
+        <ondown>211</ondown>
+        <onleft>212</onleft>
+      </control>
+    </control>
+    <control type="group">
+      <visible>String.IsEqual(Window.Property(mode),busy) | String.IsEqual(Window.Property(mode),progress) | String.IsEqual(Window.Property(mode),ready) | String.IsEqual(Window.Property(mode),restart) | String.IsEqual(Window.Property(mode),empty)</visible>
+      <control type="label">
+        <left>240</left>
+        <top>330</top>
+        <width>1440</width>
+        <height>80</height>
+        <font>font45_title</font>
+        <textcolor>ln_text</textcolor>
+        <label>$INFO[Window.Property(heading)]</label>
+      </control>
+      <control type="textbox">
+        <left>240</left>
+        <top>430</top>
+        <width>1440</width>
+        <height>110</height>
+        <font>font30_title</font>
+        <textcolor>ln_dim</textcolor>
+        <label>$INFO[Window.Property(text)]</label>
+      </control>
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(mode),busy) | String.IsEqual(Window.Property(mode),progress)</visible>
+        <control type="image">
+          <left>240</left>
+          <top>560</top>
+          <width>1440</width>
+          <height>6</height>
+          <texture colordiffuse="ln_tile">lantern-white.png</texture>
+        </control>
+        <control type="image">
+          <left>240</left>
+          <top>560</top>
+          <width>360</width>
+          <height>6</height>
+          <texture colordiffuse="ln_accent">lantern-white.png</texture>
+          <animation effect="slide" start="0,0" end="1080,0" time="1600" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+        </control>
+      </control>
+      <control type="grouplist" id="300">
+        <left>240</left>
+        <top>620</top>
+        <width>1000</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <itemgap>12</itemgap>
+        <control type="button" id="310">
+          <width>1000</width>
+          <height>84</height>
+          <font>font30_title</font>
+          <textcolor>ln_text</textcolor>
+          <focusedcolor>ln_on_accent</focusedcolor>
+          <textoffsetx>30</textoffsetx>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[Window.Property(action)]</label>
+          <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+          <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+          <visible>String.IsEqual(Window.Property(mode),ready) | String.IsEqual(Window.Property(mode),restart)</visible>
+        </control>
+        <control type="button" id="312">
+          <width>1000</width>
+          <height>84</height>
+          <font>font30_title</font>
+          <textcolor>ln_dim</textcolor>
+          <focusedcolor>ln_on_accent</focusedcolor>
+          <textoffsetx>30</textoffsetx>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[Window.Property(browse)]</label>
+          <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+          <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+          <visible>!String.IsEmpty(Window.Property(browse)) + [String.IsEqual(Window.Property(mode),ready) | String.IsEqual(Window.Property(mode),empty)]</visible>
+        </control>
+        <control type="button" id="311">
+          <width>1000</width>
+          <height>84</height>
+          <font>font30_title</font>
+          <textcolor>ln_dim</textcolor>
+          <focusedcolor>ln_on_accent</focusedcolor>
+          <textoffsetx>30</textoffsetx>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[Window.Property(leave)]</label>
+          <texturefocus colordiffuse="ln_accent">lantern-white.png</texturefocus>
+          <texturenofocus colordiffuse="ln_tile">lantern-white.png</texturenofocus>
+          <visible>String.IsEqual(Window.Property(mode),ready) | String.IsEqual(Window.Property(mode),restart) | String.IsEqual(Window.Property(mode),progress) | String.IsEqual(Window.Property(mode),empty)</visible>
+        </control>
+      </control>
+    </control>
+    <control type="label">
+      <left>120</left>
+      <top>1000</top>
+      <width>1680</width>
+      <height>50</height>
+      <font>font27</font>
+      <textcolor>FFFF9D92</textcolor>
+      <label>$INFO[Window.Property(note)]</label>
+    </control>
+  </controls>
+</window>

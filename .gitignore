@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.artifacts/
+/out/
+
+# Never commit signing keys or logins.
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.password
+.env

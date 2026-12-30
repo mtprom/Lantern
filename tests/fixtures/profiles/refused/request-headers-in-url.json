@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "x",
+  "sources": [
+    {
+      "name": "Movies",
+      "url": "http://198.51.100.1/movies/|User-Agent=x",
+      "content": "movies"
+    }
+  ]
+}

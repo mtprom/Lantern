@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "x",
+  "sources": [
+    {
+      "name": "Movies",
+      "url": "smb://198.51.100.1/movies/../private/",
+      "content": "movies"
+    }
+  ]
+}

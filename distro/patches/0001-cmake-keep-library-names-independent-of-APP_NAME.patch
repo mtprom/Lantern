@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern build <build@localhost>
+Date: Tue, 29 Dec 2026 08:13:04 +0000
+Subject: [PATCH] keep library names independent of APP_NAME
+
+Upstream derives APP_NAME_LC from APP_NAME. Renaming the app then renames
+libkodi.so, but the Pillow and pycryptodome modules built by tools/depends
+carry DT_NEEDED libkodi.so (through dummy-libxbmc) and binary add-ons look
+for include/kodi and lib/kodi/KodiConfig.cmake.
+---
+ cmake/scripts/common/Macros.cmake           | 7 +++++--
+ tools/depends/Makefile.include.in           | 3 ++-
+ tools/depends/target/cmakebuildsys/Makefile | 2 +-
+ 3 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/cmake/scripts/common/Macros.cmake b/cmake/scripts/common/Macros.cmake
+index 7bd94f4..ee93e5c 100644
+--- a/cmake/scripts/common/Macros.cmake
++++ b/cmake/scripts/common/Macros.cmake
+@@ -812,8 +812,11 @@ macro(core_find_versions)
+     message(FATAL_ERROR "VERSION_CODE was set to ${APP_VERSION_CODE} in version.txt, but it has to match '^\\d+\\.\\d{1,2}\\.\\d{1,3}$'")
+   endif()
+   set(APP_NAME ${APP_APP_NAME}) # inconsistency but APP_APP_NAME looks weird
+-  string(TOLOWER ${APP_APP_NAME} APP_NAME_LC)
+-  string(TOUPPER ${APP_APP_NAME} APP_NAME_UC)
++  # APP_NAME_LC names libraries, targets and staging directories, never anything a user sees.
++  # Python modules and binary add-ons are linked to libkodi.so and include <kodi/...>, so it stays
++  # "kodi" when APP_NAME is changed for a rebranded build.
++  set(APP_NAME_LC kodi)
++  string(TOUPPER ${APP_NAME_LC} APP_NAME_UC) # prefix of KODI_INCLUDE_DIR and friends in KodiConfig.cmake
+   set(COMPANY_NAME ${APP_COMPANY_NAME})
+   set(ABOUT_WEBSITE ${APP_ABOUT_WEBSITE})
+   set(DEV_NAME ${APP_DEV_NAME})
+diff --git a/tools/depends/Makefile.include.in b/tools/depends/Makefile.include.in
+index 9e8830a..e708efc 100644
+--- a/tools/depends/Makefile.include.in
++++ b/tools/depends/Makefile.include.in
+@@ -109,7 +109,8 @@ NATIVE_CPPFLAGS=-I@prefix@/@tool_dir@/include @host_includes@
+ NATIVE_CXXFLAGS=-I@prefix@/@tool_dir@/include @host_includes@
+ 
+ VERSION.TXT := $(CMAKE_SOURCE_DIR)/version.txt
+-APP_NAME=$(shell awk '/APP_NAME/ {print tolower($$2)}' $(VERSION.TXT))
++# Library and staging name, see APP_NAME_LC in cmake/scripts/common/Macros.cmake
++APP_NAME=kodi
+ 
+ # Python related vars
+ # version populated from tools/depends/target/python3/PYTHON3-VERSION file
+diff --git a/tools/depends/target/cmakebuildsys/Makefile b/tools/depends/target/cmakebuildsys/Makefile
+index 329d931..daa2375 100644
+--- a/tools/depends/target/cmakebuildsys/Makefile
++++ b/tools/depends/target/cmakebuildsys/Makefile
+@@ -1,7 +1,7 @@
+ -include ../../Makefile.include
+ 
+ VERSION.TXT := $(CMAKE_SOURCE_DIR)/version.txt
+-APP_NAME=$(shell awk '/APP_NAME/ {print tolower($$2)}' $(VERSION.TXT))
++APP_NAME=kodi
+ 
+ ifeq ($(Configuration),)
+   Configuration = Release
+-- 
+2.43.0
+

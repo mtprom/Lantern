@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "x",
+  "sources": [
+    {
+      "name": "Movies",
+      "url": "http://198.51.100.1/movies/",
+      "content": "movies"
+    }
+  ],
+  "settings": {
+    "services.webserver": true
+  }
+}

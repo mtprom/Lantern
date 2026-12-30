@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Product defaults. Kodi loads this after its own and the platform's settings (CSettings::InitializeDefinitions),
+     so these are defaults, not locks: a value the user picks still wins. -->
+<settings version="1">
+  <section id="services">
+    <category id="general">
+      <group id="1">
+        <setting id="services.devicename">
+          <default>@APP_NAME@</default>
+        </setting>
+      </group>
+    </category>
+    <category id="control">
+      <group id="2">
+        <!-- This also opens JSON-RPC on 127.0.0.1:9090, without a password and with every permission, to all apps on
+             the TV. They could change settings and read the pairing code off the setup screen. -->
+        <setting id="services.esenabled">
+          <default>@TEST_JSONRPC@</default>
+        </setting>
+      </group>
+    </category>
+  </section>
+  <section id="media">
+    <category id="scrapers">
+      <group id="1">
+        <!-- Kodi's TMDB scrapers with the file name as the last resort, see addons/scrapers/README.md -->
+        <setting id="scrapers.moviesdefault">
+          <default>metadata.lantern.movies</default>
+        </setting>
+        <setting id="scrapers.tvshowsdefault">
+          <default>metadata.lantern.tvshows</default>
+        </setting>
+      </group>
+    </category>
+    <category id="library">
+      <group id="2">
+        <setting id="videolibrary.updateonstartup">
+          <default>true</default>
+        </setting>
+        <setting id="videolibrary.backgroundupdate">
+          <default>true</default>
+        </setting>
+        <!-- The set-up add-on chooses which copy of a film plays (home.py). A new copy must not take over from the
+             one that was stopped half way or picked by hand. -->
+        <setting id="videolibrary.newversionsaredefault">
+          <default>false</default>
+        </setting>
+      </group>
+      <group id="3">
+        <setting id="musiclibrary.updateonstartup">
+          <default>true</default>
+        </setting>
+        <setting id="musiclibrary.backgroundupdate">
+          <default>true</default>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

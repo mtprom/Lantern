@@ -1,0 +1,363 @@
+# Kodi Media Center language file
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "Setup"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Set up media sources"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Opens the screen with the phone code and the folders found on your network."
+msgstr ""
+
+msgctxt "#30010"
+msgid "Set up {}"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Use your phone"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Scan this with the camera of a phone on the same network."
+msgstr ""
+
+msgctxt "#30013"
+msgid "Or open this address and type the code:"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Connect this TV to your network to begin."
+msgstr ""
+
+msgctxt "#30015"
+msgid "Too many wrong codes were typed. Press OK here for a new code."
+msgstr ""
+
+msgctxt "#30016"
+msgid "New code"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Found on your network"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Looking for shared folders…"
+msgstr ""
+
+msgctxt "#30022"
+msgid "No shared folders found yet. Your phone can add one."
+msgstr ""
+
+msgctxt "#30023"
+msgid "Press OK to add a folder."
+msgstr ""
+
+msgctxt "#30024"
+msgid "Type an address with the remote"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Not now"
+msgstr ""
+
+msgctxt "#30026"
+msgid "needs a login"
+msgstr ""
+
+msgctxt "#30027"
+msgid "on {}"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Checking that the TV can open it…"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Your media is being added"
+msgstr ""
+
+msgctxt "#30032"
+msgid "Titles so far: {}"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Ready"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Play {}"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Go to the home screen"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Everything is added. Titles: {}"
+msgstr ""
+
+msgctxt "#30037"
+msgid "The rest is still being added in the background. Titles so far: {}"
+msgstr ""
+
+msgctxt "#30038"
+msgid "Your folder was added, but nothing playable was found in it yet."
+msgstr ""
+
+msgctxt "#30040"
+msgid "One restart needed"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Your login is saved. {} has to close once before it can use it."
+msgstr ""
+
+msgctxt "#30042"
+msgid "Close now"
+msgstr ""
+
+msgctxt "#30043"
+msgid "Later"
+msgstr ""
+
+msgctxt "#30044"
+msgid "Restart now"
+msgstr ""
+
+msgctxt "#30045"
+msgid "Titles: {}. {} of {} files were not recognised, so they are not in your library. You can play them under Browse files."
+msgstr ""
+
+msgctxt "#30046"
+msgid "None of the {} files were recognised, so your library is empty. You can play them under Browse files."
+msgstr ""
+
+msgctxt "#30047"
+msgid "Titles: {}. Not every folder could be checked, so some files may be missing. Browse files shows them all."
+msgstr ""
+
+msgctxt "#30048"
+msgid "Browse files"
+msgstr ""
+
+msgctxt "#30049"
+msgid "The file was not recognised, so it is not in your library. You can play it under Browse files."
+msgstr ""
+
+msgctxt "#30050"
+msgid "User name for {}"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Password for {}"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Address, for example nas/movies"
+msgstr ""
+
+msgctxt "#30053"
+msgid "Choose a folder on {}"
+msgstr ""
+
+msgctxt "#30060"
+msgid "The TV cannot reach that server."
+msgstr ""
+
+msgctxt "#30061"
+msgid "That login was refused, or one is needed."
+msgstr ""
+
+msgctxt "#30062"
+msgid "That folder does not exist on the server."
+msgstr ""
+
+msgctxt "#30063"
+msgid "The security certificate of that server is not trusted."
+msgstr ""
+
+msgctxt "#30064"
+msgid "The folder could not be opened."
+msgstr ""
+
+msgctxt "#30065"
+msgid "That is not an address this app can use."
+msgstr ""
+
+msgctxt "#30066"
+msgid "The settings could not be saved. Nothing was changed."
+msgstr ""
+
+msgctxt "#30070"
+msgid "Another app wants to add media"
+msgstr ""
+
+msgctxt "#30071"
+msgid "It wants to add {} from:[CR]{}[CR]Only accept this if you started it yourself."
+msgstr ""
+
+msgctxt "#30072"
+msgid "{} folders"
+msgstr ""
+
+msgctxt "#30073"
+msgid "1 folder"
+msgstr ""
+
+msgctxt "#30074"
+msgid "Add"
+msgstr ""
+
+msgctxt "#30075"
+msgid "Refuse"
+msgstr ""
+
+msgctxt "#30076"
+msgid "and {} more"
+msgstr ""
+
+msgctxt "#30077"
+msgid "no folders, only settings"
+msgstr ""
+
+msgctxt "#30080"
+msgid "Media sources added"
+msgstr ""
+
+msgctxt "#30081"
+msgid "A setup file could not be used: {}"
+msgstr ""
+
+msgctxt "#30082"
+msgid "{}: the TV cannot reach the server yet. It keeps trying."
+msgstr ""
+
+msgctxt "#30083"
+msgid "Not added: {}. {}"
+msgstr ""
+
+msgctxt "#30090"
+msgid "Getting ready"
+msgstr ""
+
+msgctxt "#30091"
+msgid "Setup opens in a moment."
+msgstr ""
+
+msgctxt "#30092"
+msgid "Press Back to go to the home screen instead."
+msgstr ""
+
+msgctxt "#30093"
+msgid "Log in to {}"
+msgstr ""
+
+msgctxt "#30094"
+msgid "Your login will be sent to {}[CR]{}"
+msgstr ""
+
+msgctxt "#30095"
+msgid "This type of server does not encrypt it. Others on your network could read it."
+msgstr ""
+
+msgctxt "#30096"
+msgid "Continue"
+msgstr ""
+
+msgctxt "#30097"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#30100"
+msgid "Add media"
+msgstr ""
+
+msgctxt "#30101"
+msgid "What will you watch?"
+msgstr ""
+
+msgctxt "#30102"
+msgid "Add a folder with your films and series. What you stop half way appears here."
+msgstr ""
+
+msgctxt "#30103"
+msgid "Continue Watching"
+msgstr ""
+
+msgctxt "#30104"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#30105"
+msgid "%d min left"
+msgstr ""
+
+msgctxt "#30106"
+msgid "Next episode"
+msgstr ""
+
+msgctxt "#30107"
+msgid "Movie"
+msgstr ""
+
+msgctxt "#30108"
+msgid "TV series"
+msgstr ""
+
+msgctxt "#30109"
+msgid "Search films and series"
+msgstr ""
+
+msgctxt "#30110"
+msgid "Nothing found for \"%s\""
+msgstr ""
+
+msgctxt "#30111"
+msgid "Films (%d)"
+msgstr ""
+
+msgctxt "#30112"
+msgid "Series (%d)"
+msgstr ""
+
+msgctxt "#30120"
+msgid "Live TV is ready"
+msgstr ""
+
+msgctxt "#30121"
+msgid "The playlist address is saved on this TV."
+msgstr ""
+
+msgctxt "#30122"
+msgid "Open Live TV"
+msgstr ""
+
+msgctxt "#30124"
+msgid "There is no channel list at the Live TV playlist address."
+msgstr ""
+
+msgctxt "#30125"
+msgid "{} and a Live TV playlist"
+msgstr ""
+
+msgctxt "#30126"
+msgid "a Live TV playlist"
+msgstr ""
+
+msgctxt "#30130"
+msgid "Remove from this row"
+msgstr ""
+
+msgctxt "#30131"
+msgid "Removed until you play it again"
+msgstr ""

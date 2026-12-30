@@ -1,0 +1,551 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:13:46 +0000
+Subject: [PATCH] [Android] Ask for file access when a local folder is opened
+
+Without the permission from the first start, folders on shared storage and
+USB drives show nothing or media files only. Ask when the user opens such a
+folder in a file browser, the file manager or a media window, or a file from
+another app, and update the view once they agreed. The question comes once
+per run at most. Network sources never lead to it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ cmake/scripts/android/Install.cmake           |   1 +
+ .../packaging/xbmc/AndroidManifest.xml.in     |   1 +
+ tools/android/packaging/xbmc/src/Main.java.in |  71 ++++++++
+ .../xbmc/src/util/SharedStorage.java.in       |  41 +++++
+ xbmc/filesystem/VirtualDirectory.cpp          |  24 +++
+ .../android/activity/JNIMainActivity.cpp      |   6 +
+ .../android/activity/JNIMainActivity.h        |   1 +
+ xbmc/platform/android/activity/XBMCApp.cpp    | 167 ++++++++++--------
+ xbmc/platform/android/activity/XBMCApp.h      |  12 ++
+ 9 files changed, 254 insertions(+), 70 deletions(-)
+ create mode 100644 tools/android/packaging/xbmc/src/util/SharedStorage.java.in
+
+diff --git a/cmake/scripts/android/Install.cmake b/cmake/scripts/android/Install.cmake
+index b695e2d..77679d4 100644
+--- a/cmake/scripts/android/Install.cmake
++++ b/cmake/scripts/android/Install.cmake
+@@ -87,6 +87,7 @@ set(package_files strings.xml
+                   src/content/XBMCContentProvider.java
+                   src/content/SetupProvider.java
+                   src/util/SetupProfile.java
++                  src/util/SharedStorage.java
+                   src/util/Storage.java
+                   )
+ foreach(file IN LISTS package_files)
+diff --git a/tools/android/packaging/xbmc/AndroidManifest.xml.in b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+index ec4e88f..137e7ef 100644
+--- a/tools/android/packaging/xbmc/AndroidManifest.xml.in
++++ b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+@@ -4,6 +4,7 @@
+     android:versionCode="@APP_VERSION_CODE_ANDROID@"
+     android:versionName="@APP_VERSION@">
+ 
++    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+     <uses-permission android:name="android.permission.INTERNET" />
+diff --git a/tools/android/packaging/xbmc/src/Main.java.in b/tools/android/packaging/xbmc/src/Main.java.in
+index 9fcc6b0..bb7bfdd 100644
+--- a/tools/android/packaging/xbmc/src/Main.java.in
++++ b/tools/android/packaging/xbmc/src/Main.java.in
+@@ -1,22 +1,27 @@
+ package @APP_PACKAGE@;
+ 
+ import @APP_PACKAGE@.channels.util.TvUtil;
++import @APP_PACKAGE@.util.SharedStorage;
+ 
+ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
+ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+ 
+ import android.Manifest;
+ import android.app.NativeActivity;
++import android.content.ActivityNotFoundException;
+ import android.content.Intent;
+ import android.content.pm.ResolveInfo;
+ import android.graphics.Rect;
+ import android.hardware.input.InputManager;
+ import android.media.AudioManager;
++import android.net.Uri;
+ import android.os.Build;
+ import android.os.Build.VERSION_CODES;
+ import android.os.Bundle;
++import android.os.Environment;
+ import android.os.Handler;
+ import android.os.Looper;
++import android.provider.Settings;
+ import android.util.Log;
+ import android.view.Choreographer;
+ import android.view.View;
+@@ -27,6 +32,7 @@ import android.widget.RelativeLayout;
+ import java.util.ArrayList;
+ import java.util.HashSet;
+ import java.util.Set;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ public class Main extends NativeActivity implements Choreographer.FrameCallback
+ {
+@@ -59,6 +65,11 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+ 
+   // Request codes of permissions. Native code knows them as well, see CXBMCApp::Permission.
+   private static final int PERMISSION_MICROPHONE = 8946;
++  private static final int PERMISSION_SHARED_STORAGE = 8947;
++
++  // Once per run. Someone who refused should be able to look around without being asked again.
++  private final AtomicBoolean mAskedForStorage = new AtomicBoolean(false);
++  private boolean mStoragePageOpen = false;
+ 
+   // Launchers that support the Recommended Content API
+   private final Set<String> mRecommendedLaunchers = new HashSet<String>() {{
+@@ -285,6 +296,12 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+     }
+     mDelayedIntents.clear();
+     mPaused = false;
++
++    if (mStoragePageOpen)
++    {
++      mStoragePageOpen = false;
++      reportPermission(PERMISSION_SHARED_STORAGE, hasSharedStorage());
++    }
+   }
+ 
+   @Override
+@@ -323,6 +340,58 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+     });
+   }
+ 
++  /**
++   * Asks for access to a folder on shared storage, if it needs any. Called from native code, on any
++   * thread, when the user opens a folder. The answer goes to _onPermissionResult.
++   *
++   * @return true if the user is being asked
++   */
++  public boolean requestSharedStorage(String path)
++  {
++    if (!SharedStorage.isShared(path, getPackageName()) || hasSharedStorage() ||
++        mAskedForStorage.getAndSet(true))
++      return false;
++
++    runOnUiThread(() -> {
++      if (!usesAllFilesPage())
++      {
++        // Both are in one group, so this is one dialog
++        requestPermissions(new String[] {Manifest.permission.READ_EXTERNAL_STORAGE,
++                                         Manifest.permission.WRITE_EXTERNAL_STORAGE},
++                           PERMISSION_SHARED_STORAGE);
++        return;
++      }
++
++      try
++      {
++        startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
++                                 Uri.fromParts("package", getPackageName(), null)));
++        // The page has no result, look at what was chosen when it is closed
++        mStoragePageOpen = true;
++      }
++      catch (ActivityNotFoundException | SecurityException e)
++      {
++        Log.e(TAG, "Main: No settings for file access: " + e.getMessage());
++        reportPermission(PERMISSION_SHARED_STORAGE, false);
++      }
++    });
++    return true;
++  }
++
++  private boolean usesAllFilesPage()
++  {
++    return SharedStorage.usesAllFilesPage(
++        Build.VERSION.SDK_INT, getPackageManager().hasSystemFeature(FEATURE_LEANBACK));
++  }
++
++  private boolean hasSharedStorage()
++  {
++    // The first check is for lint, which does not see through the second
++    if (Build.VERSION.SDK_INT >= 30 && usesAllFilesPage())
++      return Environment.isExternalStorageManager();
++    return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PERMISSION_GRANTED;
++  }
++
+   @Override
+   public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
+   {
+@@ -330,6 +399,8 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+     if (requestCode == PERMISSION_MICROPHONE)
+       reportPermission(requestCode,
+                        grantResults.length > 0 && grantResults[0] == PERMISSION_GRANTED);
++    else if (requestCode == PERMISSION_SHARED_STORAGE)
++      reportPermission(requestCode, hasSharedStorage());
+   }
+ 
+   private void reportPermission(int permission, boolean granted)
+diff --git a/tools/android/packaging/xbmc/src/util/SharedStorage.java.in b/tools/android/packaging/xbmc/src/util/SharedStorage.java.in
+new file mode 100644
+index 0000000..15d14ce
+--- /dev/null
++++ b/tools/android/packaging/xbmc/src/util/SharedStorage.java.in
+@@ -0,0 +1,41 @@
++package @APP_PACKAGE@.util;
++
++/**
++ * Tells which paths need the user's permission to be read, and which way of asking works.
++ *
++ * No Android dependencies, so that it can be tested on a plain JVM.
++ */
++public final class SharedStorage
++{
++  private static final String[] ROOTS = {"/storage/", "/sdcard/", "/mnt/sdcard/", "/mnt/media_rw/"};
++  private static final String[] PRIVATE_FOLDERS = {"/Android/data/", "/Android/media/",
++                                                   "/Android/obb/"};
++
++  private SharedStorage() {}
++
++  /** Whether a path is on storage shared between apps, outside the folders of the app itself. */
++  public static boolean isShared(String path, String packageName)
++  {
++    String folder = path.endsWith("/") ? path : path + "/";
++    boolean onSharedVolume = false;
++    for (String root : ROOTS)
++      onSharedVolume |= folder.startsWith(root);
++    if (!onSharedVolume || folder.equals("/storage/") || folder.equals("/mnt/media_rw/") ||
++        folder.equals("/storage/emulated/"))
++      return false;
++
++    for (String privateFolder : PRIVATE_FOLDERS)
++      if (folder.contains(privateFolder + packageName + "/"))
++        return false;
++    return true;
++  }
++
++  /**
++   * Whether access is granted on the "all files access" page of the settings rather than with a
++   * permission dialog. Android TV has that page from API 33 on, other devices from API 30.
++   */
++  public static boolean usesAllFilesPage(int sdkVersion, boolean isTelevision)
++  {
++    return sdkVersion >= (isTelevision ? 33 : 30);
++  }
++}
+diff --git a/xbmc/filesystem/VirtualDirectory.cpp b/xbmc/filesystem/VirtualDirectory.cpp
+index 10ea1b7..8b3d86a 100644
+--- a/xbmc/filesystem/VirtualDirectory.cpp
++++ b/xbmc/filesystem/VirtualDirectory.cpp
+@@ -20,6 +20,15 @@
+ #include "utils/StringUtils.h"
+ #include "utils/URIUtils.h"
+ 
++#if defined(TARGET_ANDROID)
++#include "GUIUserMessages.h"
++#include "guilib/GUIComponent.h"
++#include "guilib/GUIMessage.h"
++#include "guilib/GUIWindowManager.h"
++
++#include "platform/android/activity/XBMCApp.h"
++#endif
++
+ using namespace XFILE;
+ 
+ namespace XFILE
+@@ -66,6 +75,21 @@ bool CVirtualDirectory::GetDirectory(const CURL& url, CFileItemList &items, bool
+   if (!strPath.empty() && strPath != "files://")
+   {
+     CURL realURL = URIUtils::SubstitutePath(url);
++#if defined(TARGET_ANDROID)
++    if ((flags & DIR_FLAG_ALLOW_PROMPT) && realURL.GetProtocol().empty())
++    {
++      CXBMCApp::Get().RequestSharedStorage(
++          realURL.Get(),
++          [strPath]()
++          {
++            CGUIMessage message(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_UPDATE_PATH);
++            message.SetStringParam(strPath);
++            CGUIComponent* gui = CServiceBroker::GetGUI();
++            if (gui)
++              gui->GetWindowManager().SendThreadMessage(message);
++          });
++    }
++#endif
+     if (!m_pDir)
+       m_pDir.reset(CDirectoryFactory::Create(realURL));
+     bool ret = CDirectory::GetDirectory(strPath, m_pDir, items, m_strFileMask, flags);
+diff --git a/xbmc/platform/android/activity/JNIMainActivity.cpp b/xbmc/platform/android/activity/JNIMainActivity.cpp
+index 8d3b0ea..43fbb6d 100644
+--- a/xbmc/platform/android/activity/JNIMainActivity.cpp
++++ b/xbmc/platform/android/activity/JNIMainActivity.cpp
+@@ -174,6 +174,12 @@ void CJNIMainActivity::requestMicrophone()
+   call_method<void>(m_context, "requestMicrophone", "()V");
+ }
+ 
++bool CJNIMainActivity::requestSharedStorage(const std::string& path)
++{
++  return call_method<jboolean>(m_context, "requestSharedStorage", "(Ljava/lang/String;)Z",
++                               jcast<jhstring>(path));
++}
++
+ CJNIRect CJNIMainActivity::getDisplayRect()
+ {
+   return call_method<jhobject>(m_context,
+diff --git a/xbmc/platform/android/activity/JNIMainActivity.h b/xbmc/platform/android/activity/JNIMainActivity.h
+index 525c286..73e9622 100644
+--- a/xbmc/platform/android/activity/JNIMainActivity.h
++++ b/xbmc/platform/android/activity/JNIMainActivity.h
+@@ -40,6 +40,7 @@ public:
+ 
+   CJNIRect getDisplayRect();
+   void requestMicrophone();
++  bool requestSharedStorage(const std::string& path);
+ 
+ private:
+   static CJNIMainActivity *m_appInstance;
+diff --git a/xbmc/platform/android/activity/XBMCApp.cpp b/xbmc/platform/android/activity/XBMCApp.cpp
+index a4548b5..dd0e61c 100644
+--- a/xbmc/platform/android/activity/XBMCApp.cpp
++++ b/xbmc/platform/android/activity/XBMCApp.cpp
+@@ -1359,95 +1359,102 @@ void CXBMCApp::OnWakeup()
+   }
+ }
+ 
+-void CXBMCApp::onNewIntent(CJNIIntent intent)
++void CXBMCApp::OpenFromIntent(const std::string& action, const std::string& targetFile)
+ {
+-  if (!intent)
+-  {
+-    CLog::Log(LOGINFO, "CXBMCApp::onNewIntent - Got invalid intent.");
+-    return;
+-  }
++  CLog::Log(LOGDEBUG, "-- targetFile: {}", targetFile);
+ 
+-  std::string action = intent.getAction();
+-  CLog::Log(LOGDEBUG, "CXBMCApp::onNewIntent - Got intent. Action: {}", action);
+-  std::string targetFile = GetFilenameFromIntent(intent);
+-  if (!targetFile.empty() &&
+-      (action == CJNIIntent::ACTION_VIEW || action == CJNIIntent::ACTION_GET_CONTENT))
++  CURL targeturl(targetFile);
++  std::string value;
++  if (action == CJNIIntent::ACTION_GET_CONTENT ||
++      (targeturl.GetOption("showinfo", value) && value == "true"))
+   {
+-    CLog::Log(LOGDEBUG, "-- targetFile: {}", targetFile);
+-
+-    CURL targeturl(targetFile);
+-    std::string value;
+-    if (action == CJNIIntent::ACTION_GET_CONTENT ||
+-        (targeturl.GetOption("showinfo", value) && value == "true"))
++    if (targeturl.IsProtocol("videodb")
++        || (targeturl.IsProtocol("special") && targetFile.find("playlists/video") != std::string::npos)
++        || (targeturl.IsProtocol("special") && targetFile.find("playlists/mixed") != std::string::npos)
++        )
+     {
+-      if (targeturl.IsProtocol("videodb")
+-          || (targeturl.IsProtocol("special") && targetFile.find("playlists/video") != std::string::npos)
+-          || (targeturl.IsProtocol("special") && targetFile.find("playlists/mixed") != std::string::npos)
+-          )
+-      {
+-        std::vector<std::string> params;
+-        params.push_back(targeturl.Get());
+-        params.emplace_back("return");
+-        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_VIDEO_NAV, 0,
+-                                                   nullptr, "", params);
+-      }
+-      else if (targeturl.IsProtocol("musicdb")
+-               || (targeturl.IsProtocol("special") && targetFile.find("playlists/music") != std::string::npos))
+-      {
+-        std::vector<std::string> params;
+-        params.push_back(targeturl.Get());
+-        params.emplace_back("return");
+-        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_MUSIC_NAV, 0,
+-                                                   nullptr, "", params);
+-      }
++      std::vector<std::string> params;
++      params.push_back(targeturl.Get());
++      params.emplace_back("return");
++      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_VIDEO_NAV, 0,
++                                                 nullptr, "", params);
+     }
+-    else
++    else if (targeturl.IsProtocol("musicdb")
++             || (targeturl.IsProtocol("special") && targetFile.find("playlists/music") != std::string::npos))
+     {
+-      if (KODI::PLAYLIST::CPlayListFactory::IsPlaylist(targeturl))
+-      {
+-        auto item = std::make_unique<CFileItem>(targetFile, false);
++      std::vector<std::string> params;
++      params.push_back(targeturl.Get());
++      params.emplace_back("return");
++      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_MUSIC_NAV, 0,
++                                                 nullptr, "", params);
++    }
++  }
++  else
++  {
++    if (KODI::PLAYLIST::CPlayListFactory::IsPlaylist(targeturl))
++    {
++      auto item = std::make_unique<CFileItem>(targetFile, false);
+ 
+-        std::string mimeType = CMime::GetMimeType(*item);
+-        if (!mimeType.empty())
+-        {
+-          item->SetMimeType(mimeType);
+-        }
++      std::string mimeType = CMime::GetMimeType(*item);
++      if (!mimeType.empty())
++      {
++        item->SetMimeType(mimeType);
++      }
+ 
+-        auto list = std::make_unique<CFileItemList>();
++      auto list = std::make_unique<CFileItemList>();
+ 
+-        std::unique_ptr<KODI::PLAYLIST::CPlayList> playlist(
+-            KODI::PLAYLIST::CPlayListFactory::Create(*item));
++      std::unique_ptr<KODI::PLAYLIST::CPlayList> playlist(
++          KODI::PLAYLIST::CPlayListFactory::Create(*item));
+ 
+-        if (playlist && playlist->Load(item->GetPath()))
+-        {
+-          for (int i = 0; i < playlist->size(); i++)
+-          {
+-            list->Add((*playlist)[i]);
+-          }
+-        }
+-        else
++      if (playlist && playlist->Load(item->GetPath()))
++      {
++        for (int i = 0; i < playlist->size(); i++)
+         {
+-          // Fallback: If playlist parsing fails, append the original item
+-          // to prevent sending an empty list to TMSG_MEDIA_PLAY
+-          list->Add(std::make_shared<CFileItem>(*item));
++          list->Add((*playlist)[i]);
+         }
+-
+-        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PLAY, -1, -1,
+-                                                   static_cast<void*>(list.release()));
+       }
+       else
+       {
+-        CFileItem* item = new CFileItem(targetFile, false);
+-        if (IsVideoDb(*item))
+-        {
+-          *(item->GetVideoInfoTag()) = XFILE::CVideoDatabaseFile::GetVideoTag(item->GetURL());
+-          item->SetPath(item->GetVideoInfoTag()->m_strFileNameAndPath);
+-        }
++        // Fallback: If playlist parsing fails, append the original item
++        // to prevent sending an empty list to TMSG_MEDIA_PLAY
++        list->Add(std::make_shared<CFileItem>(*item));
++      }
+ 
+-        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PLAY, 0, 0, static_cast<void*>(item));
++      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PLAY, -1, -1,
++                                                 static_cast<void*>(list.release()));
++    }
++    else
++    {
++      CFileItem* item = new CFileItem(targetFile, false);
++      if (IsVideoDb(*item))
++      {
++        *(item->GetVideoInfoTag()) = XFILE::CVideoDatabaseFile::GetVideoTag(item->GetURL());
++        item->SetPath(item->GetVideoInfoTag()->m_strFileNameAndPath);
+       }
++
++      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PLAY, 0, 0, static_cast<void*>(item));
+     }
+   }
++}
++
++void CXBMCApp::onNewIntent(CJNIIntent intent)
++{
++  if (!intent)
++  {
++    CLog::Log(LOGINFO, "CXBMCApp::onNewIntent - Got invalid intent.");
++    return;
++  }
++
++  std::string action = intent.getAction();
++  CLog::Log(LOGDEBUG, "CXBMCApp::onNewIntent - Got intent. Action: {}", action);
++  std::string targetFile = GetFilenameFromIntent(intent);
++  if (!targetFile.empty() &&
++      (action == CJNIIntent::ACTION_VIEW || action == CJNIIntent::ACTION_GET_CONTENT))
++  {
++    if (!RequestSharedStorage(targetFile, [this, action, targetFile]()
++                              { OpenFromIntent(action, targetFile); }))
++      OpenFromIntent(action, targetFile);
++  }
+   else if (action == ACTION_XBMC_RESUME)
+   {
+     if (m_playback_state != PLAYBACK_STATE_STOPPED)
+@@ -1478,6 +1485,16 @@ void CXBMCApp::RequestMicrophone(std::function<void(bool granted)> callback)
+   requestMicrophone();
+ }
+ 
++bool CXBMCApp::RequestSharedStorage(const std::string& path, std::function<void()> onGranted)
++{
++  std::unique_lock lock(m_permissionMutex);
++  if (!requestSharedStorage(path))
++    return false;
++
++  m_sharedStorageCallback = std::move(onGranted);
++  return true;
++}
++
+ void CXBMCApp::onPermissionResult(int permission, bool granted)
+ {
+   CLog::Log(LOGINFO, "CXBMCApp::onPermissionResult: {} {}", permission,
+@@ -1493,6 +1510,16 @@ void CXBMCApp::onPermissionResult(int permission, bool granted)
+     if (callback)
+       callback(granted);
+   }
++  else if (permission == PERMISSION_SHARED_STORAGE)
++  {
++    std::function<void()> callback;
++    {
++      std::unique_lock lock(m_permissionMutex);
++      callback = std::exchange(m_sharedStorageCallback, nullptr);
++    }
++    if (granted && callback)
++      callback();
++  }
+ }
+ 
+ void CXBMCApp::onVisibleBehindCanceled()
+diff --git a/xbmc/platform/android/activity/XBMCApp.h b/xbmc/platform/android/activity/XBMCApp.h
+index df6bb89..4636e69 100644
+--- a/xbmc/platform/android/activity/XBMCApp.h
++++ b/xbmc/platform/android/activity/XBMCApp.h
+@@ -176,6 +176,15 @@ public:
+    */
+   void RequestMicrophone(std::function<void(bool granted)> callback);
+ 
++  /*!
++   \brief Ask the user for access to shared storage, if a file or folder about to be used needs it
++   Returns at once, and asks only once per run.
++   \param path Path in the file system
++   \param onGranted Called on the Android UI thread if the user agrees
++   \return True if the user is being asked
++   */
++  bool RequestSharedStorage(const std::string& path, std::function<void()> onGranted);
++
+   static int GetMaxSystemVolume();
+   static float GetSystemVolume();
+   static void SetSystemVolume(float percent);
+@@ -234,6 +243,7 @@ private:
+   std::unique_ptr<jni::CJNIXBMCMainView> m_mainView;
+   std::unique_ptr<jni::CJNIXBMCMediaSession> m_mediaSession;
+   std::string GetFilenameFromIntent(const CJNIIntent &intent);
++  void OpenFromIntent(const std::string& action, const std::string& targetFile);
+ 
+   void run();
+   void stop();
+@@ -276,9 +286,11 @@ private:
+   enum Permission
+   {
+     PERMISSION_MICROPHONE = 8946,
++    PERMISSION_SHARED_STORAGE = 8947,
+   };
+   CCriticalSection m_permissionMutex;
+   std::function<void(bool granted)> m_microphoneCallback;
++  std::function<void()> m_sharedStorageCallback;
+ 
+   bool XBMC_DestroyDisplay();
+   bool XBMC_SetupDisplay();

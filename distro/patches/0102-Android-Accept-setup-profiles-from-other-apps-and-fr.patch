@@ -1,0 +1,524 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:11:27 +0000
+Subject: [PATCH] [Android] Accept setup profiles from other apps and from adb
+
+SetupActivity takes a profile from a lantern://setup link, an opened file or
+a share, and SetupProvider one from "adb shell content write". Both put it
+into the inbox of the setup add-on. Any app can start the activity, so what
+it delivers is always named *.untrusted.json, which the add-on only uses
+after the user agreed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ cmake/scripts/android/Install.cmake           |   4 +
+ .../packaging/xbmc/AndroidManifest.xml.in     |  35 +++++
+ .../packaging/xbmc/src/SetupActivity.java.in  | 142 ++++++++++++++++++
+ .../packaging/xbmc/src/SetupInbox.java.in     |  31 ++++
+ .../xbmc/src/content/SetupProvider.java.in    | 106 +++++++++++++
+ .../xbmc/src/util/SetupProfile.java.in        | 115 ++++++++++++++
+ tools/android/packaging/xbmc/strings.xml.in   |   2 +
+ 7 files changed, 435 insertions(+)
+ create mode 100644 tools/android/packaging/xbmc/src/SetupActivity.java.in
+ create mode 100644 tools/android/packaging/xbmc/src/SetupInbox.java.in
+ create mode 100644 tools/android/packaging/xbmc/src/content/SetupProvider.java.in
+ create mode 100644 tools/android/packaging/xbmc/src/util/SetupProfile.java.in
+
+diff --git a/cmake/scripts/android/Install.cmake b/cmake/scripts/android/Install.cmake
+index 3679c0f..b695e2d 100644
+--- a/cmake/scripts/android/Install.cmake
++++ b/cmake/scripts/android/Install.cmake
+@@ -52,6 +52,8 @@ set(package_files strings.xml
+                   src/XBMCURIUtils.java
+                   src/KodiDeepLinkActivity.java
+                   src/RestartActivity.java
++                  src/SetupActivity.java
++                  src/SetupInbox.java
+                   src/assets/AssetInstaller.java
+                   src/assets/AssetManifest.java
+                   src/assets/AssetPlan.java
+@@ -83,6 +85,8 @@ set(package_files strings.xml
+                   src/content/XBMCFileProvider.java
+                   src/content/XBMCMediaContentProvider.java
+                   src/content/XBMCContentProvider.java
++                  src/content/SetupProvider.java
++                  src/util/SetupProfile.java
+                   src/util/Storage.java
+                   )
+ foreach(file IN LISTS package_files)
+diff --git a/tools/android/packaging/xbmc/AndroidManifest.xml.in b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+index fca9432..ec4e88f 100644
+--- a/tools/android/packaging/xbmc/AndroidManifest.xml.in
++++ b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+@@ -179,6 +179,41 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- Any app can send a profile here. The user is asked before it is used. -->
++        <activity android:name=".SetupActivity"
++                  android:exported="true"
++                  android:excludeFromRecents="true"
++                  android:label="@string/setup_label"
++                  android:noHistory="true"
++                  android:theme="@android:style/Theme.Translucent.NoTitleBar">
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <category android:name="android.intent.category.BROWSABLE" />
++                <data android:scheme="lantern" android:host="setup" />
++            </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <data android:scheme="content" />
++                <data android:mimeType="application/vnd.lantern.setup+json" />
++                <data android:mimeType="application/json" />
++            </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.SEND" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <data android:mimeType="application/vnd.lantern.setup+json" />
++                <data android:mimeType="application/json" />
++            </intent-filter>
++        </activity>
++
++        <!-- For the adb shell only, which holds this permission -->
++        <provider
++            android:name=".content.SetupProvider"
++            android:authorities="@APP_PACKAGE@.setup"
++            android:exported="true"
++            android:permission="android.permission.DUMP" />
++
+        <service
+            android:name=".channels.SyncChannelJobService"
+            android:exported="false"
+diff --git a/tools/android/packaging/xbmc/src/SetupActivity.java.in b/tools/android/packaging/xbmc/src/SetupActivity.java.in
+new file mode 100644
+index 0000000..97f4057
+--- /dev/null
++++ b/tools/android/packaging/xbmc/src/SetupActivity.java.in
+@@ -0,0 +1,142 @@
++package @APP_PACKAGE@;
++
++import @APP_PACKAGE@.util.SetupProfile;
++
++import android.app.Activity;
++import android.content.ContentResolver;
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.util.Base64;
++import android.util.Log;
++import android.widget.Toast;
++
++import java.io.IOException;
++import java.io.InputStream;
++import java.nio.charset.StandardCharsets;
++
++// SetupActivity
++//
++// Accepts a setup profile from another app and starts @APP_NAME@, which shows what is in it and
++// asks before using it:
++//
++//   ACTION_VIEW  lantern://setup?profile=<profile, base64url>
++//   ACTION_VIEW  content://... of type application/json or application/vnd.lantern.setup+json
++//   ACTION_SEND  the same types, as EXTRA_STREAM or EXTRA_TEXT
++//
++// Every app can send these, and web pages the first one. Nothing here can tell a good profile from
++// a bad one, so all are delivered as untrusted. There is no way to pass the address of a profile on
++// the network, as that would let any app make this one fetch things.
++
++public class SetupActivity extends Activity
++{
++  private static final String TAG = "@APP_NAME@";
++  private static final String PARAMETER = "profile";
++  // The other app decides how fast the profile can be read
++  private static final int TIMEOUT_MS = 10000;
++
++  private final Handler mHandler = new Handler(Looper.getMainLooper());
++  private volatile boolean mDone = false;
++
++  @Override
++  protected void onCreate(Bundle savedInstanceState)
++  {
++    super.onCreate(savedInstanceState);
++
++    // Stays open while reading, because the permission to read the profile ends with the activity
++    final Intent intent = getIntent();
++    mHandler.postDelayed(() -> finishWith(false), TIMEOUT_MS);
++    new Thread(() -> {
++      boolean delivered = false;
++      try
++      {
++        byte[] profile = readProfile(intent);
++        if (!mDone)
++        {
++          SetupInbox.deliver(this, SetupProfile.FROM_APP, profile);
++          delivered = true;
++        }
++      }
++      catch (IOException | SetupProfile.InvalidProfileException | RuntimeException e)
++      {
++        // RuntimeException covers what the other app's provider can throw at us
++        Log.e(TAG, "Setup profile not accepted: " + e.getMessage());
++      }
++      final boolean result = delivered;
++      mHandler.post(() -> finishWith(result));
++    }, "SetupProfile").start();
++  }
++
++  @Override
++  protected void onDestroy()
++  {
++    mDone = true;
++    mHandler.removeCallbacksAndMessages(null);
++    super.onDestroy();
++  }
++
++  private void finishWith(boolean delivered)
++  {
++    if (mDone)
++      return;
++    mDone = true;
++
++    if (delivered)
++      startActivity(new Intent(Intent.ACTION_MAIN)
++                        .setClass(this, Splash.class)
++                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++    else
++      Toast.makeText(this, R.string.setup_invalid, Toast.LENGTH_LONG).show();
++    finish();
++  }
++
++  private byte[] readProfile(Intent intent)
++      throws IOException, SetupProfile.InvalidProfileException
++  {
++    Uri uri = intent.getData();
++    if (Intent.ACTION_SEND.equals(intent.getAction()))
++    {
++      uri = getStream(intent);
++      CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
++      if (uri == null && text != null)
++        return text.toString().getBytes(StandardCharsets.UTF_8);
++    }
++    if (uri == null)
++      throw new IOException("No profile in intent");
++
++    if (isLink(uri))
++    {
++      String encoded = uri.getQueryParameter(PARAMETER);
++      if (encoded == null)
++        throw new IOException("No profile in link");
++      return Base64.decode(encoded, Base64.URL_SAFE);
++    }
++
++    // No file:// and none of our own providers: those would be read with our permissions, not the
++    // sender's
++    String authority = uri.getAuthority();
++    if (!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) || authority == null ||
++        authority.substring(authority.indexOf('@') + 1).startsWith(getPackageName()))
++      throw new IOException("Unsupported address");
++
++    try (InputStream in = getContentResolver().openInputStream(uri))
++    {
++      if (in == null)
++        throw new IOException("Cannot open profile");
++      return SetupProfile.read(in);
++    }
++  }
++
++  @SuppressWarnings("deprecation")
++  private static Uri getStream(Intent intent)
++  {
++    return intent.getParcelableExtra(Intent.EXTRA_STREAM);
++  }
++
++  private static boolean isLink(Uri uri)
++  {
++    return "lantern".equals(uri.getScheme()) && "setup".equals(uri.getHost());
++  }
++}
+diff --git a/tools/android/packaging/xbmc/src/SetupInbox.java.in b/tools/android/packaging/xbmc/src/SetupInbox.java.in
+new file mode 100644
+index 0000000..fc6ed88
+--- /dev/null
++++ b/tools/android/packaging/xbmc/src/SetupInbox.java.in
+@@ -0,0 +1,31 @@
++package @APP_PACKAGE@;
++
++import @APP_PACKAGE@.util.SetupProfile;
++
++import android.content.Context;
++
++import java.io.File;
++import java.io.IOException;
++
++// SetupInbox
++//
++// The folder the setup add-on takes profiles from. It is in the master profile, at the place
++// CXBMCApp::SetupEnv chooses on the native side.
++
++public class SetupInbox
++{
++  private static final String PATH = ".kodi/userdata/addon_data/service.lantern.setup/inbox";
++
++  private SetupInbox() {}
++
++  public static void deliver(Context context, String name, byte[] profile)
++      throws IOException, SetupProfile.InvalidProfileException
++  {
++    XBMCProperties.initialize(context.getApplicationContext());
++    String data = XBMCProperties.getStringProperty("xbmc.data", "");
++    File home = data.isEmpty() ? context.getExternalFilesDir("") : new File(data);
++    if (home == null)
++      throw new IOException("Storage is not available");
++    SetupProfile.deliver(new File(home, PATH), name, profile);
++  }
++}
+diff --git a/tools/android/packaging/xbmc/src/content/SetupProvider.java.in b/tools/android/packaging/xbmc/src/content/SetupProvider.java.in
+new file mode 100644
+index 0000000..32054c9
+--- /dev/null
++++ b/tools/android/packaging/xbmc/src/content/SetupProvider.java.in
+@@ -0,0 +1,106 @@
++package @APP_PACKAGE@.content;
++
++import @APP_PACKAGE@.SetupInbox;
++import @APP_PACKAGE@.util.SetupProfile;
++
++import android.content.ContentProvider;
++import android.content.ContentValues;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Binder;
++import android.os.ParcelFileDescriptor;
++import android.util.Log;
++
++import java.io.FileNotFoundException;
++import java.io.IOException;
++import java.io.InputStream;
++
++/**
++ * Takes a setup profile from the adb shell, before or after the first start:
++ *
++ *   adb shell content write --uri content://<package>.setup/profile < profile.json
++ *
++ * Unlike an activity, a provider knows for certain who calls it, so this profile needs no
++ * confirmation. It also works where files pushed into the app's folder belong to the shell and the
++ * app cannot read them.
++ */
++public class SetupProvider extends ContentProvider
++{
++  private static final String TAG = "@APP_NAME@";
++  // Process.ROOT_UID and SHELL_UID, which need API 29
++  private static final int ROOT_UID = 0;
++  private static final int SHELL_UID = 2000;
++
++  @Override
++  public boolean onCreate()
++  {
++    return true;
++  }
++
++  @Override
++  public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException
++  {
++    // The manifest asks for a permission only the shell and the system have. A debugging tool can
++    // have been granted it, so look at the caller as well.
++    int caller = Binder.getCallingUid();
++    if (caller != SHELL_UID && caller != ROOT_UID)
++      throw new SecurityException("Only for the adb shell");
++    if (!mode.startsWith("w") || !"/profile".equals(uri.getPath()))
++      throw new FileNotFoundException("Only /profile can be written");
++
++    try
++    {
++      ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
++      new Thread(() -> receive(pipe[0]), "SetupProfile").start();
++      return pipe[1];
++    }
++    catch (IOException e)
++    {
++      throw new FileNotFoundException(e.getMessage());
++    }
++  }
++
++  private void receive(ParcelFileDescriptor source)
++  {
++    try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(source))
++    {
++      SetupInbox.deliver(getContext(), SetupProfile.FROM_ADB, SetupProfile.read(in));
++      Log.i(TAG, "Setup profile accepted");
++    }
++    catch (IOException | SetupProfile.InvalidProfileException e)
++    {
++      Log.e(TAG, "Setup profile not accepted: " + e.getMessage());
++    }
++  }
++
++  @Override
++  public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
++                      String sortOrder)
++  {
++    return null;
++  }
++
++  @Override
++  public String getType(Uri uri)
++  {
++    return "application/vnd.lantern.setup+json";
++  }
++
++  @Override
++  public Uri insert(Uri uri, ContentValues values)
++  {
++    return null;
++  }
++
++  @Override
++  public int delete(Uri uri, String selection, String[] selectionArgs)
++  {
++    return 0;
++  }
++
++  @Override
++  public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs)
++  {
++    return 0;
++  }
++}
+diff --git a/tools/android/packaging/xbmc/src/util/SetupProfile.java.in b/tools/android/packaging/xbmc/src/util/SetupProfile.java.in
+new file mode 100644
+index 0000000..dcb858d
+--- /dev/null
++++ b/tools/android/packaging/xbmc/src/util/SetupProfile.java.in
+@@ -0,0 +1,115 @@
++package @APP_PACKAGE@.util;
++
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.nio.ByteBuffer;
++import java.nio.charset.CharacterCodingException;
++import java.nio.charset.CodingErrorAction;
++import java.nio.charset.StandardCharsets;
++
++/**
++ * Hands a setup profile that came from outside to the setup add-on, as a file in its inbox.
++ *
++ * The add-on validates the profile, this only refuses what cannot be one. How far a profile can be
++ * trusted is in the name of the file, which nobody but this class chooses: the add-on asks the user
++ * before it applies a "*.untrusted.json".
++ *
++ * No Android dependencies, so that it can be tested on a plain JVM.
++ */
++public final class SetupProfile
++{
++  /** Same limit as in the add-on. */
++  public static final int MAX_BYTES = 64 * 1024;
++
++  /** From an app or a web page. Any of them can send one, so the user has to agree. */
++  public static final String FROM_APP = "app.untrusted.json";
++  /** From the adb shell. Whoever has that controls the device already. */
++  public static final String FROM_ADB = "adb.json";
++
++  public static final class InvalidProfileException extends Exception
++  {
++    InvalidProfileException(String message) { super(message); }
++  }
++
++  private SetupProfile() {}
++
++  /** Reads up to the limit, and fails if there is more. */
++  public static byte[] read(InputStream in) throws IOException, InvalidProfileException
++  {
++    ByteArrayOutputStream out = new ByteArrayOutputStream();
++    byte[] buffer = new byte[4096];
++    int count;
++    while ((count = in.read(buffer)) > 0)
++    {
++      out.write(buffer, 0, count);
++      if (out.size() > MAX_BYTES)
++        throw new InvalidProfileException("Larger than " + MAX_BYTES + " bytes");
++    }
++    return out.toByteArray();
++  }
++
++  /**
++   * Puts a profile into the inbox, in one step so that the add-on never sees half of it. Only the
++   * last one of each kind is kept: an app that sends many cannot fill the disk or have the user
++   * answer a queue of questions.
++   *
++   * @param name FROM_APP or FROM_ADB
++   */
++  public static File deliver(File inbox, String name, byte[] profile)
++      throws IOException, InvalidProfileException
++  {
++    byte[] text = check(profile).getBytes(StandardCharsets.UTF_8);
++    if (!inbox.isDirectory() && !inbox.mkdirs() && !inbox.isDirectory())
++      throw new IOException("Cannot create " + inbox);
++
++    File target = new File(inbox, name);
++    File temp = File.createTempFile("incoming", ".part", inbox);
++    try
++    {
++      try (FileOutputStream out = new FileOutputStream(temp))
++      {
++        out.write(text);
++        out.getFD().sync();
++      }
++      if (!temp.renameTo(target))
++        throw new IOException("Cannot create " + target);
++      return target;
++    }
++    finally
++    {
++      temp.delete();
++    }
++  }
++
++  private static String check(byte[] profile) throws InvalidProfileException
++  {
++    if (profile.length > MAX_BYTES)
++      throw new InvalidProfileException("Larger than " + MAX_BYTES + " bytes");
++
++    String text;
++    try
++    {
++      text = StandardCharsets.UTF_8.newDecoder()
++                 .onMalformedInput(CodingErrorAction.REPORT)
++                 .onUnmappableCharacter(CodingErrorAction.REPORT)
++                 .decode(ByteBuffer.wrap(profile))
++                 .toString();
++    }
++    catch (CharacterCodingException e)
++    {
++      throw new InvalidProfileException("Not UTF-8");
++    }
++    for (int i = 0; i < text.length(); ++i)
++      if (text.charAt(i) < ' ' && "\t\n\r".indexOf(text.charAt(i)) < 0)
++        throw new InvalidProfileException("Not a text file");
++    if (text.startsWith("\uFEFF"))
++      text = text.substring(1);
++    text = text.trim();
++    if (!text.startsWith("{") || !text.endsWith("}"))
++      throw new InvalidProfileException("Not a JSON object");
++    return text;
++  }
++}
+diff --git a/tools/android/packaging/xbmc/strings.xml.in b/tools/android/packaging/xbmc/strings.xml.in
+index 9267901..8c2194d 100644
+--- a/tools/android/packaging/xbmc/strings.xml.in
++++ b/tools/android/packaging/xbmc/strings.xml.in
+@@ -25,5 +25,7 @@
+     <string name="no_find_apk">Cannot find package.</string>
+     <string name="no_read_apk">Cannot read package.</string>
+     <string name="no_space">Not enough storage. Please free %1$s, for example by removing apps you do not use.</string>
++    <string name="setup_label">Set up @APP_NAME@</string>
++    <string name="setup_invalid">This is not a valid setup file.</string>
+     <string name="no_write_cache">Cannot write to the application data directory.</string>
+ </resources>

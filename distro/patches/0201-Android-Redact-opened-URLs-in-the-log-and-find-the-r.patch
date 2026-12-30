@@ -1,0 +1,44 @@
+From 1af38da486c6aa7fcfa35fbaccc2e43475445a81 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 09:48:40 +0000
+Subject: [PATCH 201/201] Android: Redact opened URLs in the log and find the
+ renamed app's library
+
+---
+ xbmc/Util.cpp                              | 6 ++----
+ xbmc/platform/android/activity/XBMCApp.cpp | 2 +-
+ 2 files changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/xbmc/Util.cpp b/xbmc/Util.cpp
+index c6e8544..f3009ec 100644
+--- a/xbmc/Util.cpp
++++ b/xbmc/Util.cpp
+@@ -1844,10 +1844,8 @@ std::string CUtil::ResolveExecutablePath()
+ #elif defined(TARGET_ANDROID)
+   strExecutablePath = CXBMCApp::getApplicationInfo().nativeLibraryDir;
+ 
+-  std::string appName = CCompileInfo::GetAppName();
+-  std::string libName = "lib" + appName + ".so";
+-  StringUtils::ToLower(libName);
+-  strExecutablePath += "/" + libName;
++  // The library name does not follow APP_NAME.
++  strExecutablePath += "/libkodi.so";
+ #else
+   /* Get our PID and build the name of the link in /proc */
+   pid_t pid = getpid();
+diff --git a/xbmc/platform/android/activity/XBMCApp.cpp b/xbmc/platform/android/activity/XBMCApp.cpp
+index d073fdb..d7433ae 100644
+--- a/xbmc/platform/android/activity/XBMCApp.cpp
++++ b/xbmc/platform/android/activity/XBMCApp.cpp
+@@ -1361,7 +1361,7 @@ void CXBMCApp::OnWakeup()
+ 
+ void CXBMCApp::OpenFromIntent(const std::string& action, const std::string& targetFile)
+ {
+-  CLog::Log(LOGDEBUG, "-- targetFile: {}", targetFile);
++  CLog::Log(LOGDEBUG, "-- targetFile: {}", CURL::GetRedacted(targetFile));
+ 
+   CURL targeturl(targetFile);
+   std::string value;
+-- 
+2.43.0
+

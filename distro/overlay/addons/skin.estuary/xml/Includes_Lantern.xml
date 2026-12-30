@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Layout and icons derived from the Lantern 1.3 dashboard add-on (GPL-3.0-or-later). -->
+<includes>
+	<include name="LnContent50">
+		<content>
+			<include content="LnContinueItem">
+				<param name="n" value="1" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="2" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="3" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="4" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="5" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="6" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="7" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="8" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="9" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="10" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="11" />
+			</include>
+			<include content="LnContinueItem">
+				<param name="n" value="12" />
+			</include>
+		</content>
+	</include>
+	<include name="LnContent51">
+		<content limit="20" target="videos">$VAR[LnNewMovies]</content>
+	</include>
+	<include name="LnContent52">
+		<content limit="20" target="videos">$VAR[LnNewEpisodes]</content>
+	</include>
+	<expression name="LnHasRows">[!String.IsEmpty(Skin.String(cw.1.path)) | Library.HasContent(movies) | Library.HasContent(tvshows)]</expression>
+	<!-- One menu word. The line and the colour follow the focus. -->
+	<include name="LnMenuItem">
+		<definition>
+			<!-- The button stands in the grouplist itself. Inside a group, left and right would find no neighbour. -->
+			<control type="button" id="$PARAM[id]">
+				<visible>$PARAM[visible]</visible>
+				<width>$PARAM[width]</width>
+				<height>84</height>
+				<label>$PARAM[label]</label>
+				<font>font30_title</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>ln_dim</textcolor>
+				<focusedcolor>ln_accent</focusedcolor>
+				<texturefocus colordiffuse="ln_accent" border="47,1,47,1">lantern/line.png</texturefocus>
+				<texturenofocus>-</texturenofocus>
+				<onclick>$PARAM[onclick]</onclick>
+				<onup>SetFocus(60)</onup>
+				<ondown>SetFocus(61)</ondown>
+			</control>
+		</definition>
+	</include>
+	<!-- One round icon at the right, with its name below while it has the focus. -->
+	<include name="LnIcon">
+		<definition>
+			<control type="group">
+				<left>$PARAM[left]</left>
+				<top>41</top>
+				<width>64</width>
+				<height>64</height>
+				<control type="button" id="$PARAM[id]">
+					<width>64</width>
+					<height>64</height>
+					<label></label>
+					<texturefocus colordiffuse="ln_accent">lantern/round.png</texturefocus>
+					<texturenofocus colordiffuse="26FFFFFF">lantern/round.png</texturenofocus>
+					<onclick>$PARAM[onclick]</onclick>
+					<onleft>$PARAM[onleft]</onleft>
+					<onright>$PARAM[onright]</onright>
+					<onup>SetFocus(60)</onup>
+					<ondown>SetFocus(61)</ondown>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>14</top>
+					<width>36</width>
+					<height>36</height>
+					<texture colordiffuse="$PARAM[colour]">$PARAM[icon]</texture>
+				</control>
+				<control type="label">
+					<left>-90</left>
+					<top>76</top>
+					<width>244</width>
+					<height>40</height>
+					<font>font25_title</font>
+					<align>center</align>
+					<textcolor>ln_text</textcolor>
+					<label>$PARAM[label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<include name="LnTile">
+		<definition>
+			<control type="image">
+				<left>12</left>
+				<top>12</top>
+				<width>414</width>
+				<height>233</height>
+				<texture colordiffuse="ln_tile">lantern/white.png</texture>
+			</control>
+			<control type="label">
+				<left>32</left>
+				<top>12</top>
+				<width>374</width>
+				<height>180</height>
+				<font>font32_title</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<wrapmultiline>true</wrapmultiline>
+				<textcolor>ln_dim</textcolor>
+				<label>$PARAM[title]</label>
+				<visible>String.IsEmpty($PARAM[art_info])</visible>
+			</control>
+			<control type="image">
+				<left>12</left>
+				<top>12</top>
+				<width>414</width>
+				<height>233</height>
+				<aspectratio>scale</aspectratio>
+				<fadetime>150</fadetime>
+				<texture background="true">$INFO[$PARAM[art_info]]</texture>
+			</control>
+			<control type="image">
+				<left>12</left>
+				<top>117</top>
+				<width>414</width>
+				<height>128</height>
+				<texture colordiffuse="ln_bg">lantern/fade.png</texture>
+				<visible>!String.IsEmpty($PARAM[note_info])</visible>
+			</control>
+			<control type="image">
+				<left>12</left>
+				<top>12</top>
+				<width>414</width>
+				<height>233</height>
+				<texture colordiffuse="ln_bg" border="16">lantern/corners.png</texture>
+			</control>
+			<control type="label">
+				<left>32</left>
+				<top>174</top>
+				<width>374</width>
+				<height>50</height>
+				<font>font25_title</font>
+				<aligny>center</aligny>
+				<textcolor>ln_text</textcolor>
+				<label>$INFO[$PARAM[note_info]]</label>
+			</control>
+			<control type="progress">
+				<left>32</left>
+				<top>225</top>
+				<width>374</width>
+				<height>6</height>
+				<info>$PARAM[percent_info]</info>
+				<texturebg colordiffuse="55FFFFFF">lantern/white.png</texturebg>
+				<lefttexture>-</lefttexture>
+				<midtexture colordiffuse="ln_accent">lantern/white.png</midtexture>
+				<righttexture>-</righttexture>
+				<overlaytexture>-</overlaytexture>
+				<visible>Integer.IsGreater($PARAM[percent_info],0)</visible>
+			</control>
+			<control type="label">
+				<left>14</left>
+				<top>252</top>
+				<width>410</width>
+				<height>42</height>
+				<font>font30_title</font>
+				<aligny>center</aligny>
+				<textcolor>ln_text</textcolor>
+				<label>$PARAM[title]</label>
+			</control>
+			<control type="label">
+				<left>14</left>
+				<top>294</top>
+				<width>410</width>
+				<height>34</height>
+				<font>font27</font>
+				<aligny>center</aligny>
+				<textcolor>ln_dim</textcolor>
+				<label>$PARAM[line2]</label>
+			</control>
+		</definition>
+	</include>
+	<!-- A heading and a list. The grouplist around the rows skips hidden ones. -->
+	<include name="LnRow">
+		<param name="art_info">ListItem.Art(fanart)</param>
+		<param name="up51">false</param>
+		<param name="up50">false</param>
+		<param name="down51">false</param>
+		<param name="down52">false</param>
+		<param name="note_info">ListItem.Property(none)</param>
+		<param name="percent_info">ListItem.PercentPlayed</param>
+		<definition>
+			<control type="group" id="$PARAM[id]0">
+				<width>1920</width>
+				<height>425</height>
+				<visible>$PARAM[visible]</visible>
+				<control type="label">
+					<left>94</left>
+					<top>0</top>
+					<width>1200</width>
+					<height>70</height>
+					<font>font40_title</font>
+					<aligny>center</aligny>
+					<textcolor>ln_text</textcolor>
+					<label>$PARAM[heading]</label>
+				</control>
+				<control type="label">
+					<left>1500</left>
+					<top>8</top>
+					<width>323</width>
+					<height>60</height>
+					<font>font27</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>ln_dim</textcolor>
+					<label>$INFO[Container($PARAM[id]).CurrentItem] / $INFO[Container($PARAM[id]).NumItems]</label>
+					<visible>Control.HasFocus($PARAM[id]) + Integer.IsGreater(Container($PARAM[id]).NumItems,4)</visible>
+				</control>
+				<control type="list" id="$PARAM[id]">
+					<left>84</left>
+					<top>74</top>
+					<width>1836</width>
+					<height>345</height>
+					<orientation>horizontal</orientation>
+					<scrolltime tween="cubic" easing="out">160</scrolltime>
+					<preloaditems>2</preloaditems>
+					<onfocus>SetProperty(row,$PARAM[id])</onfocus>
+					<onup condition="$PARAM[up51]">SetFocus(51)</onup>
+					<onup condition="!$PARAM[up51] + $PARAM[up50]">SetFocus(50)</onup>
+					<onup condition="!$PARAM[up51] + !$PARAM[up50]">SetFocus(11)</onup>
+					<ondown condition="$PARAM[down51]">SetFocus(51)</ondown>
+					<ondown condition="!$PARAM[down51] + $PARAM[down52]">SetFocus(52)</ondown>
+					<onback>SetFocus(11)</onback>
+					<itemlayout width="438" height="345">
+						<include content="LnTile">
+							<param name="title" value="$PARAM[title]" />
+							<param name="line2" value="$PARAM[line2]" />
+							<param name="art_info" value="$PARAM[art_info]" />
+							<param name="note_info" value="$PARAM[note_info]" />
+							<param name="percent_info" value="$PARAM[percent_info]" />
+						</include>
+					</itemlayout>
+					<focusedlayout width="438" height="345">
+						<include content="LnTile">
+							<param name="title" value="$PARAM[title]" />
+							<param name="line2" value="$PARAM[line2]" />
+							<param name="art_info" value="$PARAM[art_info]" />
+							<param name="note_info" value="$PARAM[note_info]" />
+							<param name="percent_info" value="$PARAM[percent_info]" />
+						</include>
+						<control type="image">
+							<left>4</left>
+							<top>4</top>
+							<width>430</width>
+							<height>249</height>
+							<texture colordiffuse="ln_accent" border="16">lantern/ring.png</texture>
+							<visible>Control.HasFocus($PARAM[id])</visible>
+						</control>
+					</focusedlayout>
+					<include>LnContent$PARAM[id]</include>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- Continue Watching. The service writes these skin settings (home.py), so the row is there before Python runs. -->
+	<include name="LnContinueItem">
+		<definition>
+			<item id="$PARAM[n]">
+				<visible>!String.IsEmpty(Skin.String(cw.$PARAM[n].path))</visible>
+				<label>$INFO[Skin.String(cw.$PARAM[n].title)]</label>
+				<label2>$INFO[Skin.String(cw.$PARAM[n].tag)]</label2>
+				<property name="meta">$INFO[Skin.String(cw.$PARAM[n].meta)]</property>
+				<property name="left">$INFO[Skin.String(cw.$PARAM[n].left)]</property>
+				<property name="percent">$INFO[Skin.String(cw.$PARAM[n].percent)]</property>
+				<property name="kind">$INFO[Skin.String(cw.$PARAM[n].kind)]</property>
+				<property name="fanart">$INFO[Skin.String(cw.$PARAM[n].art)]</property>
+				<property name="path">$INFO[Skin.String(cw.$PARAM[n].path)]</property>
+				<onclick>PlayMedia($ESCINFO[Skin.String(cw.$PARAM[n].path)],resume)</onclick>
+			</item>
+		</definition>
+	</include>
+	<variable name="LnIcon25">
+		<value condition="Control.HasFocus(25)">ln_on_accent</value>
+		<value>ln_text</value>
+	</variable>
+	<variable name="LnIcon26">
+		<value condition="Control.HasFocus(26)">ln_on_accent</value>
+		<value>ln_text</value>
+	</variable>
+	<variable name="LnIcon27">
+		<value condition="Control.HasFocus(27)">ln_on_accent</value>
+		<value>ln_text</value>
+	</variable>
+	<!-- Kodi never lists a folder again that was empty the first time (CDirectoryProvider::OnEventPublished). The address changes when
+	     the library gets its first title, and that makes it look. -->
+	<variable name="LnNewMovies">
+		<value condition="Library.HasContent(movies)">videodb://recentlyaddedmovies/</value>
+	</variable>
+	<variable name="LnNewEpisodes">
+		<value condition="Library.HasContent(tvshows)">videodb://recentlyaddedepisodes/</value>
+	</variable>
+	<variable name="LnArt">
+		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Art(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Art(fanart)]</value>
+		<value>$INFO[Container(50).ListItem.Property(fanart)]</value>
+	</variable>
+	<variable name="LnTitle">
+		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Title]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.TVShowTitle]</value>
+		<value>$INFO[Container(50).ListItem.Label]</value>
+	</variable>
+	<variable name="LnKind">
+		<value condition="String.IsEqual(Window.Property(row),51)">$LOCALIZE[20338]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$LOCALIZE[20359]</value>
+		<value>$INFO[Container(50).ListItem.Property(kind)]</value>
+	</variable>
+	<variable name="LnMeta">
+		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Year]$INFO[Container(51).ListItem.Duration(mins),   •   , min]$INFO[Container(51).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Season,S]$INFO[Container(52).ListItem.Episode, E]$INFO[Container(52).ListItem.Title,   •   ]$INFO[Container(52).ListItem.Duration(mins),   •   , min]</value>
+		<value>$INFO[Container(50).ListItem.Property(meta)]</value>
+	</variable>
+	<variable name="LnAction">
+		<value condition="String.IsEqual(Window.Property(row),50) + Integer.IsGreater(Container(50).ListItem.Property(percent),0)">$LOCALIZE[13404]</value>
+		<value>$LOCALIZE[208]</value>
+	</variable>
+</includes>

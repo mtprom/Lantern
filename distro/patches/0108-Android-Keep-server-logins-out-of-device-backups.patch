@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 14:12:52 +0000
+Subject: [PATCH] Android: Keep server logins out of device backups
+
+---
+ tools/android/packaging/xbmc/AndroidManifest.xml.in | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tools/android/packaging/xbmc/AndroidManifest.xml.in b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+index 137e7ef..d6741d3 100644
+--- a/tools/android/packaging/xbmc/AndroidManifest.xml.in
++++ b/tools/android/packaging/xbmc/AndroidManifest.xml.in
+@@ -44,6 +44,7 @@
+         android:required="false" />
+ 
+     <application
++        android:allowBackup="false"
+         android:banner="@mipmap/banner"
+         android:hasCode="true"
+         android:icon="@mipmap/ic_launcher"
+-- 
+2.43.0
+

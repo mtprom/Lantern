@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "x",
+  "sources": [
+    {
+      "name": "Movies",
+      "url": "special://xbmc/system/",
+      "content": "movies"
+    }
+  ]
+}

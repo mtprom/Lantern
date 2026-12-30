@@ -1,0 +1,162 @@
+From 892b67edcfdae2672ae9cd537733d523b097f80a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 09:48:40 +0000
+Subject: [PATCH 200/201] Python: Add xbmcvfs.addSource so a source and its
+ login work without a restart
+
+---
+ xbmc/interfaces/legacy/ModuleXbmcvfs.cpp | 102 +++++++++++++++++++++++
+ xbmc/interfaces/legacy/ModuleXbmcvfs.h   |   8 ++
+ 2 files changed, 110 insertions(+)
+
+diff --git a/xbmc/interfaces/legacy/ModuleXbmcvfs.cpp b/xbmc/interfaces/legacy/ModuleXbmcvfs.cpp
+index 0d23915..355253a 100644
+--- a/xbmc/interfaces/legacy/ModuleXbmcvfs.cpp
++++ b/xbmc/interfaces/legacy/ModuleXbmcvfs.cpp
+@@ -10,15 +10,88 @@
+ 
+ #include "FileItem.h"
+ #include "FileItemList.h"
++#include "GUIUserMessages.h"
+ #include "LanguageHook.h"
++#include "MediaSource.h"
++#include "PasswordManager.h"
++#include "ServiceBroker.h"
+ #include "URL.h"
+ #include "Util.h"
+ #include "filesystem/Directory.h"
+ #include "filesystem/File.h"
+ #include "filesystem/SpecialProtocol.h"
++#include "guilib/GUIComponent.h"
++#include "guilib/GUIWindowManager.h"
++#include "messaging/ApplicationMessenger.h"
++#include "settings/MediaSourceSettings.h"
+ #include "utils/FileUtils.h"
++#include "utils/StringUtils.h"
+ #include "utils/URIUtils.h"
+ 
++#include <algorithm>
++#include <string>
++#include <vector>
++
++namespace
++{
++struct AddSourceRequest
++{
++  std::string media;
++  std::string name;
++  CURL url;
++  bool ok{false};
++};
++
++// Runs on the application thread: the source lists have no lock of their own.
++void AddSourceOnAppThread(void* userptr)
++{
++  auto& req = *static_cast<AddSourceRequest*>(userptr);
++  auto& settings = CMediaSourceSettings::GetInstance();
++  std::vector<CMediaSource>* sources = settings.GetSources(req.media);
++  if (!sources)
++    return;
++
++  CURL plain(req.url);
++  plain.SetDomain("");
++  plain.SetUserName("");
++  plain.SetPassword("");
++  std::string path = plain.Get();
++  URIUtils::AddSlashAtEnd(path);
++
++  // Stored first so that anything the GUI refresh lists can authenticate.
++  if (!req.url.GetUserName().empty())
++    CPasswordManager::GetInstance().SaveAuthenticatedURL(req.url);
++
++  for (const auto& source : *sources)
++  {
++    if (URIUtils::PathEquals(source.strPath, path, true))
++    {
++      req.ok = true; // already present, so applying a profile twice is harmless
++      return;
++    }
++  }
++
++  std::string name = req.name;
++  for (int i = 2; std::ranges::any_of(*sources, [&name](const CMediaSource& s)
++                                      { return StringUtils::EqualsNoCase(s.strName, name); });
++       ++i)
++    name = StringUtils::Format("{} ({})", req.name, i);
++
++  CMediaSource share;
++  share.FromNameAndPaths(name, {path});
++  req.ok = settings.AddShare(req.media, share);
++  if (!req.ok)
++  {
++    settings.DeleteSource(req.media, share.strName, share.strPath, true);
++    return;
++  }
++
++  CGUIMessage msg(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_UPDATE_SOURCES);
++  if (CGUIComponent* gui = CServiceBroker::GetGUI())
++    gui->GetWindowManager().SendThreadMessage(msg);
++}
++} // unnamed namespace
++
+ namespace XBMCAddon
+ {
+ 
+@@ -53,6 +126,35 @@ namespace XBMCAddon
+       return XFILE::CFile::Exists(path, false);
+     }
+ 
++    // add a media source without a restart
++    bool addSource(const String& media,
++                   const String& name,
++                   const String& path,
++                   const String& username,
++                   const String& password)
++    {
++      DelayedCallGuard dg;
++      AddSourceRequest req{media, name, CURL(path)};
++      if (name.empty() || req.url.GetProtocol().empty() || !req.url.GetUserName().empty() ||
++          (!username.empty() && !CPasswordManager::GetInstance().IsURLSupported(req.url)))
++        return false;
++
++      const size_t sep = username.find('\\');
++      if (sep != std::string::npos && req.url.IsProtocol("smb"))
++      {
++        req.url.SetDomain(username.substr(0, sep));
++        req.url.SetUserName(username.substr(sep + 1));
++      }
++      else
++        req.url.SetUserName(username);
++      req.url.SetPassword(password);
++
++      KODI::MESSAGING::ThreadMessageCallback callback{&AddSourceOnAppThread, &req};
++      CServiceBroker::GetAppMessenger()->SendMsg(TMSG_CALLBACK, -1, -1,
++                                                 static_cast<void*>(&callback));
++      return req.ok;
++    }
++
+     // make legal file name
+     String makeLegalFilename(const String& filename)
+     {
+diff --git a/xbmc/interfaces/legacy/ModuleXbmcvfs.h b/xbmc/interfaces/legacy/ModuleXbmcvfs.h
+index e73247f..0693c44 100644
+--- a/xbmc/interfaces/legacy/ModuleXbmcvfs.h
++++ b/xbmc/interfaces/legacy/ModuleXbmcvfs.h
+@@ -106,6 +106,14 @@ namespace XBMCAddon
+     bool rename(const String& file, const String& newFile);
+ #endif
+ 
++    /// Add a media source to the running instance and store it, with optional
++    /// credentials kept in the password manager. Not reachable over JSON-RPC.
++    bool addSource(const String& media,
++                   const String& name,
++                   const String& path,
++                   const String& username = emptyString,
++                   const String& password = emptyString);
++
+ #ifdef DOXYGEN_SHOULD_USE_THIS
+   ///
+   /// \ingroup python_xbmcvfs
+-- 
+2.43.0
+

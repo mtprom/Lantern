@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- On the home screen a long press on OK, and Menu, ask the service for the menu of the highlighted title. It offers "Remove" in
+     Continue Watching, which Kodi's own menu cannot do for that row, and opens Kodi's own menu everywhere else. -->
+<keymap>
+  <home>
+    <keyboard>
+      <return mod="longpress">NotifyAll(service.lantern.setup,home_menu)</return>
+      <enter mod="longpress">NotifyAll(service.lantern.setup,home_menu)</enter>
+      <ok mod="longpress">NotifyAll(service.lantern.setup,home_menu)</ok>
+      <select mod="longpress">NotifyAll(service.lantern.setup,home_menu)</select>
+      <c>NotifyAll(service.lantern.setup,home_menu)</c>
+      <menu>NotifyAll(service.lantern.setup,home_menu)</menu>
+      <context_menu>NotifyAll(service.lantern.setup,home_menu)</context_menu>
+    </keyboard>
+  </home>
+</keymap>

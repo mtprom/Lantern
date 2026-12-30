@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:15:49 +0000
+Subject: [PATCH] [Android] Ask for the microphone with an unpatched native
+ library as well
+
+For distributions that replace the Java code in an official package and keep
+its libkodi.so. A native library built with the other patches never gets
+here.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ tools/android/packaging/xbmc/src/Main.java.in | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/tools/android/packaging/xbmc/src/Main.java.in b/tools/android/packaging/xbmc/src/Main.java.in
+index bb7bfdd..de7e32a 100644
+--- a/tools/android/packaging/xbmc/src/Main.java.in
++++ b/tools/android/packaging/xbmc/src/Main.java.in
+@@ -340,6 +340,20 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+     });
+   }
+ 
++  /**
++   * Native code built from unpatched sources does not know requestMicrophone. It looks for the
++   * permission here, and only when voice input is used, so that is the moment to ask. It takes the
++   * answer for final, so the user has to press the microphone key again.
++   */
++  @Override
++  public int checkCallingOrSelfPermission(String permission)
++  {
++    int result = super.checkCallingOrSelfPermission(permission);
++    if (result != PERMISSION_GRANTED && Manifest.permission.RECORD_AUDIO.equals(permission))
++      requestMicrophone();
++    return result;
++  }
++
+   /**
+    * Asks for access to a folder on shared storage, if it needs any. Called from native code, on any
+    * thread, when the user opens a folder. The answer goes to _onPermissionResult.

@@ -1,0 +1,393 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:08:24 +0000
+Subject: [PATCH] [Android] Start without asking for storage or the microphone
+
+Splash refused to start unless it had access to all files, and asked for
+the microphone on the way. The data directory is the app's own external
+files directory (CXBMCApp::SetupEnv), which needs no permission, so neither
+is needed to start.
+
+On API 37 the local network permission is still requested, with the system
+dialog alone, while the assets are being unpacked. A refusal no longer ends
+the app: local files and internet streams work without it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../android/packaging/xbmc/src/Splash.java.in | 257 +++---------------
+ 1 file changed, 38 insertions(+), 219 deletions(-)
+
+diff --git a/tools/android/packaging/xbmc/src/Splash.java.in b/tools/android/packaging/xbmc/src/Splash.java.in
+index 2ac584f..368401a 100644
+--- a/tools/android/packaging/xbmc/src/Splash.java.in
++++ b/tools/android/packaging/xbmc/src/Splash.java.in
+@@ -2,7 +2,6 @@ package @APP_PACKAGE@;
+ 
+ import @APP_PACKAGE@.util.Storage;
+ 
+-import static android.content.pm.PackageManager.FEATURE_LEANBACK;
+ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+ 
+ import android.Manifest;
+@@ -10,17 +9,15 @@ import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.BroadcastReceiver;
+ import android.content.Context;
+-import android.content.DialogInterface;
+ import android.content.Intent;
+ import android.content.IntentFilter;
+-import android.net.Uri;
++import android.content.SharedPreferences;
+ import android.os.Build;
+ import android.os.Bundle;
+ import android.os.Environment;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.os.Message;
+-import android.provider.Settings;
+ import android.text.Html;
+ import android.text.method.LinkMovementMethod;
+ import android.util.Log;
+@@ -46,27 +43,19 @@ public class Splash extends Activity
+   private static final int Uninitialized = 0;
+   private static final int InError = 1;
+   private static final int Checking = 2;
+-  private static final int ChecksDone = 3;
+   private static final int Clearing = 4;
+   private static final int Caching = 5;
+   private static final int CachingDone = 6;
+   private static final int WaitingStorageChecked = 7;
+   private static final int StorageChecked = 8;
+-  private static final int CheckingPermissions = 9;
+-  private static final int CheckingPermissionsDone = 10;
+-  private static final int CheckingPermissionsInfo = 11;
+-  private static final int CheckExternalStorage = 12;
+-  private static final int RecordAudioPermission = 13;
+-  private static final int RecordAudioInfo = 14;
+-  private static final int AccessLocalNetworkPermission = 15;
+-  private static final int AccessLocalNetworkInfo = 16;
+   private static final int StartingXBMC = 99;
+ 
+   private static final String TAG = "@APP_NAME@";
+ 
+-  private static final int RECORDAUDIO_RESULT_CODE = 8946;
+-  private static final int PERMISSION_RESULT_CODE = 8947;
+   private static final int LOCAL_NETWORK_RESULT_CODE = 8948;
++  private static final String PREF_NETWORK_REFUSALS = "localNetworkRefusals";
++  // The system shows its dialog twice at most, afterwards it refuses without asking
++  private static final int MAX_NETWORK_REFUSALS = 2;
+ 
+   private String mErrorMsg = "";
+ 
+@@ -85,7 +74,8 @@ public class Splash extends Activity
+   private BroadcastReceiver mExternalStorageReceiver = null;
+   private boolean mExternalStorageChecked = false;
+   private boolean mCachingDone = false;
+-  private boolean mPermissionOK = false;
++  // The system's local network prompt is on screen. Unpacking goes on behind it.
++  private boolean mNetworkPromptPending = false;
+   private boolean mHandoffPending = false;
+   private boolean mMainLaunched = false;
+   // Runs every unpack on one worker, so a Splash re-created mid-unpack queues
+@@ -111,55 +101,6 @@ public class Splash extends Activity
+         case InError:
+           showErrorDialog(mSplash, getString(R.string.error_title), mErrorMsg);
+           break;
+-        case CheckingPermissionsInfo:
+-          mSplash.mTextView.setText(getString(R.string.asking_permissions));
+-          showInfoDialog(getString(R.string.notice_dialog, "@APP_NAME@"), CheckingPermissions);
+-          break;
+-        case RecordAudioInfo:
+-          showInfoDialog(getString(R.string.record_audio_dialog, "@APP_NAME@"), RecordAudioPermission);
+-          break;
+-        case RecordAudioPermission:
+-          requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
+-                             RECORDAUDIO_RESULT_CODE);
+-          break;
+-        case AccessLocalNetworkInfo:
+-          showInfoDialog(getString(R.string.networkperm_dialog, "@APP_NAME@"), AccessLocalNetworkPermission);
+-          break;
+-        case AccessLocalNetworkPermission:
+-          requestPermissions(new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK},
+-                             LOCAL_NETWORK_RESULT_CODE);
+-          break;
+-        case CheckingPermissions:
+-          if (Build.VERSION.SDK_INT >= 33 || (Build.VERSION.SDK_INT >= 30 && !isAndroidTV()))
+-          {
+-            try
+-            {
+-              Intent intent = new Intent();
+-              intent.setAction(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+-              intent.setData(Uri.parse(String.format("package:%s", getPackageName())));
+-              startActivityForResult(intent, PERMISSION_RESULT_CODE);
+-            }
+-            catch (Exception e)
+-            {
+-              Log.d(TAG, "Exception asking for permissions: " + e.getMessage());
+-            }
+-          }
+-          else
+-          {
+-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
+-                    PERMISSION_RESULT_CODE);
+-          }
+-          break;
+-        case CheckingPermissionsDone:
+-          if (mPermissionOK)
+-            sendEmptyMessage(CheckExternalStorage);
+-          else
+-          {
+-            mErrorMsg = getString(R.string.permission_denied);
+-            sendEmptyMessage(InError);
+-            break;
+-          }
+-          break;
+         case Checking:
+           break;
+         case Clearing:
+@@ -176,18 +117,6 @@ public class Splash extends Activity
+           mSplash.mCachingDone = true;
+           sendEmptyMessage(StartingXBMC);
+           break;
+-        case CheckExternalStorage:
+-          if (Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()))
+-          {
+-            mExternalStorageChecked = true;
+-            sendEmptyMessage(StorageChecked);
+-          }
+-          else
+-          {
+-            startWatchingExternalStorage();
+-            sendEmptyMessage(WaitingStorageChecked);
+-          }
+-          break;
+         case WaitingStorageChecked:
+           mSplash.mTextView.setText(getString(R.string.waiting_external));
+           mSplash.mProgress.setVisibility(View.INVISIBLE);
+@@ -427,23 +356,6 @@ public class Splash extends Activity
+             .setMovementMethod(LinkMovementMethod.getInstance());
+   }
+ 
+-  /**
+-   * Displays an info dialog with a specified message and a button to continue.
+-   *
+-   * @param message The message to be displayed in the dialog.
+-   * @param state   The next state to be sent to the state machine.
+-   */
+-  private void showInfoDialog(final String message, int state)
+-  {
+-    AlertDialog dialog = new AlertDialog.Builder(this).create();
+-    dialog.setCancelable(false);
+-    dialog.setTitle(getString(R.string.info_title));
+-    dialog.setMessage(message);
+-    dialog.setButton(DialogInterface.BUTTON_NEUTRAL, getString(R.string.continue_button),
+-            (dialog1, which) -> mStateMachine.sendEmptyMessage(state));
+-    dialog.show();
+-  }
+-
+   // Written by FillCache after the last entry, so a tree an unpack is still
+   // filling, or one a crash cut short, never counts as current.
+   private boolean isCacheUpToDate()
+@@ -542,100 +454,41 @@ public class Splash extends Activity
+     fPackagePath = new File(sPackagePath);
+   }
+ 
+-  private boolean CheckPermissions()
++  /**
++   * Since API 37 an app needs a permission to reach other devices on the local network. The system
++   * dialog says so itself, so it is shown without a dialog of our own in front. Media servers and
++   * phone setup need the answer to be yes, but everything else works without it.
++   */
++  private void requestLocalNetwork()
+   {
+-    boolean retVal = false;
+-    if (Build.VERSION.SDK_INT >= 33 || (Build.VERSION.SDK_INT >= 30 && !isAndroidTV()))
+-    {
+-      if (Environment.isExternalStorageManager())
+-      {
+-        retVal = true;
+-      }
+-    }
+-    else
+-    {
+-      int permissionCheck;
+-      permissionCheck = checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+-      if (permissionCheck == PERMISSION_GRANTED)
+-        retVal = true;
+-    }
++    if (Build.VERSION.SDK_INT < 37 ||
++        checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PERMISSION_GRANTED ||
++        getPreferences(MODE_PRIVATE).getInt(PREF_NETWORK_REFUSALS, 0) >= MAX_NETWORK_REFUSALS)
++      return;
+ 
+-    if (Build.VERSION.SDK_INT >= 37)
+-    {
+-      int permissionCheck;
+-      permissionCheck = checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK);
+-      if (permissionCheck == PERMISSION_GRANTED)
+-      {
+-        retVal &= true;
+-      } else {
+-        retVal = false;
+-      }
+-    }
+-    return retVal;
++    mNetworkPromptPending = true;
++    requestPermissions(new String[] {Manifest.permission.ACCESS_LOCAL_NETWORK},
++                       LOCAL_NETWORK_RESULT_CODE);
+   }
+ 
+   @Override
+   public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
+   {
+-    switch (requestCode)
+-    {
+-      case PERMISSION_RESULT_CODE:
+-      {
+-        // If request is cancelled, the result arrays are empty.
+-        if (grantResults.length > 0
+-                && grantResults[0] == PERMISSION_GRANTED)
+-        {
+-          mPermissionOK = true;
+-        }
+-        mStateMachine.sendEmptyMessage(RecordAudioInfo);
+-        break;
+-      }
+-      case RECORDAUDIO_RESULT_CODE:
+-      {
+-        // ACCESS_LOCAL_NETWORK manifest permission checks from SDK37+
+-        if (Build.VERSION.SDK_INT >= 37) {
+-          mStateMachine.sendEmptyMessage(AccessLocalNetworkInfo);
+-        } else {
+-          mStateMachine.sendEmptyMessage(CheckingPermissionsDone);
+-        }
+-        break;
+-      }
+-      case LOCAL_NETWORK_RESULT_CODE:
+-      {
+-        int permissionCheck;
+-        permissionCheck = checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK);
+-        if (permissionCheck == PERMISSION_GRANTED) {
+-          mPermissionOK &= true;
+-          mStateMachine.sendEmptyMessage(CheckingPermissionsDone);
+-        } else {
+-          mPermissionOK = false;
+-          mErrorMsg = getString(R.string.permission_denied);
+-          mStateMachine.sendEmptyMessage(InError);
+-        }
+-        break;
+-      }
+-    }
+-  }
++    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
++    if (requestCode != LOCAL_NETWORK_RESULT_CODE)
++      return;
+ 
+-  @Override
+-  protected void onActivityResult(int requestCode, int resultCode, Intent data)
+-  {
+-    super.onActivityResult(requestCode, resultCode, data);
+-    if (requestCode == PERMISSION_RESULT_CODE)
++    // The arrays are empty if the dialog was dismissed. That is no answer, so ask again next time.
++    if (grantResults.length > 0 && grantResults[0] != PERMISSION_GRANTED)
+     {
+-      if (Environment.isExternalStorageManager())
+-      {
+-        mPermissionOK = true;
+-      }
+-      mStateMachine.sendEmptyMessage(RecordAudioInfo);
+-    }
+-    else if (requestCode == RECORDAUDIO_RESULT_CODE)
+-    {
+-      if (Build.VERSION.SDK_INT >= 37)
+-      {
+-        mStateMachine.sendEmptyMessage(AccessLocalNetworkInfo);
+-      }
++      SharedPreferences preferences = getPreferences(MODE_PRIVATE);
++      int refusals = preferences.getInt(PREF_NETWORK_REFUSALS, 0);
++      preferences.edit().putInt(PREF_NETWORK_REFUSALS, refusals + 1).apply();
++      Log.i(TAG, "Local network access refused; continuing without it");
+     }
++    mNetworkPromptPending = false;
++    if (mCachingDone)
++      mStateMachine.sendEmptyMessage(StartingXBMC);
+   }
+ 
+   void updateExternalStorageState()
+@@ -691,7 +544,7 @@ public class Splash extends Activity
+ 
+   protected void startXBMC()
+   {
+-    if (mHandoffPending || mMainLaunched || isFinishing() || isDestroyed())
++    if (mNetworkPromptPending || mHandoffPending || mMainLaunched || isFinishing() || isDestroyed())
+       return;
+ 
+     mHandoffPending = true;
+@@ -745,28 +598,15 @@ public class Splash extends Activity
+     if (Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()))
+       mExternalStorageChecked = true;
+ 
+-    mPermissionOK = CheckPermissions();
+-    if (!mPermissionOK)
+-    {
+-      mState = CheckingPermissionsInfo;
+-    }
+-    else
+-    {
+-      if (mState != InError && mExternalStorageChecked)
+-      {
+-        mState = ChecksDone;
+-
+-        SetupEnvironment();
++    requestLocalNetwork();
+ 
+-        if (mState != InError && isCacheUpToDate())
+-        {
+-          mState = CachingDone;
+-          mCachingDone = true;
+-        }
+-      }
++    if (mExternalStorageChecked)
++    {
++      SetupEnvironment();
++      mCachingDone = isCacheUpToDate();
+     }
+ 
+-    if (mState != InError && mCachingDone && mExternalStorageChecked && mPermissionOK)
++    if (mCachingDone && !mNetworkPromptPending)
+     {
+       startXBMC();
+       return;
+@@ -777,12 +617,6 @@ public class Splash extends Activity
+     mProgress.setVisibility(View.INVISIBLE);
+     mTextView = findViewById(R.id.textView1);
+ 
+-    if (mState == InError || mState == CheckingPermissionsInfo)
+-    {
+-      mStateMachine.sendEmptyMessage(mState);
+-      return;
+-    }
+-
+     if (!mExternalStorageChecked)
+     {
+       startWatchingExternalStorage();
+@@ -796,19 +630,4 @@ public class Splash extends Activity
+         mStateMachine.sendEmptyMessage(CachingDone);
+     }
+   }
+-
+-  private boolean isAndroidTV()
+-  {
+-    if (getPackageManager().hasSystemFeature(FEATURE_LEANBACK))
+-    {
+-      Log.d(TAG, "Running on an Android TV Device");
+-      return true;
+-    }
+-    else
+-    {
+-      Log.d(TAG, "Running on a non Android TV Device");
+-      return false;
+-    }
+-  }
+-
+ }

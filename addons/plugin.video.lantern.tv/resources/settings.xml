@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<settings version="1">
+    <section id="plugin.video.lantern.tv">
+        <category id="playlist" label="30050">
+            <group id="1">
+                <setting id="change" type="action" label="30007" help="30051">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.lantern.tv/?do=change)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+                <setting id="refresh" type="action" label="30006" help="30051">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.lantern.tv/?do=refresh)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+                <setting id="forget" type="action" label="30008" help="30051">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.lantern.tv/?do=forget)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+            </group>
+        </category>
+    </section>
+</settings>

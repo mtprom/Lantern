@@ -1,0 +1,360 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lantern <lantern@localhost>
+Date: Tue, 29 Dec 2026 08:11:48 +0000
+Subject: [PATCH] [Android] Ask for the microphone when voice input is used
+
+Pressing the microphone key on the keyboard only worked if the permission had
+been granted at the first start. Ask at that moment instead, and start
+listening as soon as the user agreed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ tools/android/packaging/xbmc/src/Main.java.in | 42 +++++++++++++++++
+ .../android/activity/JNIMainActivity.cpp      | 18 ++++++++
+ .../android/activity/JNIMainActivity.h        |  3 ++
+ xbmc/platform/android/activity/XBMCApp.cpp    | 31 +++++++++++++
+ xbmc/platform/android/activity/XBMCApp.h      | 18 ++++++++
+ .../speech/SpeechRecognitionAndroid.cpp       | 46 +++++++++++--------
+ .../android/speech/SpeechRecognitionAndroid.h |  4 +-
+ 7 files changed, 143 insertions(+), 19 deletions(-)
+
+diff --git a/tools/android/packaging/xbmc/src/Main.java.in b/tools/android/packaging/xbmc/src/Main.java.in
+index 6d4ff75..9fcc6b0 100644
+--- a/tools/android/packaging/xbmc/src/Main.java.in
++++ b/tools/android/packaging/xbmc/src/Main.java.in
+@@ -3,7 +3,9 @@ package @APP_PACKAGE@;
+ import @APP_PACKAGE@.channels.util.TvUtil;
+ 
+ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
++import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+ 
++import android.Manifest;
+ import android.app.NativeActivity;
+ import android.content.Intent;
+ import android.content.pm.ResolveInfo;
+@@ -55,6 +57,9 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+   // Never reset: once the activity goes away, the native side exits the process.
+   private static boolean mShuttingDown = false;
+ 
++  // Request codes of permissions. Native code knows them as well, see CXBMCApp::Permission.
++  private static final int PERMISSION_MICROPHONE = 8946;
++
+   // Launchers that support the Recommended Content API
+   private final Set<String> mRecommendedLaunchers = new HashSet<String>() {{
+     add("com.google.android.tvlauncher"); // Android TV Stock
+@@ -69,6 +74,8 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+ 
+   native void _onVisibleBehindCanceled();
+ 
++  native void _onPermissionResult(int permission, boolean granted);
++
+   private Runnable leanbackUpdateRunnable = new Runnable()
+   {
+     @Override
+@@ -302,6 +309,41 @@ public class Main extends NativeActivity implements Choreographer.FrameCallback
+     _onActivityResult(requestCode, resultCode, resultData);
+   }
+ 
++  /**
++   * Asks for the microphone. Called from native code, on any thread, when voice input is used.
++   * The answer goes to _onPermissionResult, at once if there is nothing to ask.
++   */
++  public void requestMicrophone()
++  {
++    runOnUiThread(() -> {
++      if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PERMISSION_GRANTED)
++        reportPermission(PERMISSION_MICROPHONE, true);
++      else
++        requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, PERMISSION_MICROPHONE);
++    });
++  }
++
++  @Override
++  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
++  {
++    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
++    if (requestCode == PERMISSION_MICROPHONE)
++      reportPermission(requestCode,
++                       grantResults.length > 0 && grantResults[0] == PERMISSION_GRANTED);
++  }
++
++  private void reportPermission(int permission, boolean granted)
++  {
++    try
++    {
++      _onPermissionResult(permission, granted);
++    }
++    catch (UnsatisfiedLinkError e)
++    {
++      Log.e(TAG, "Main: Native not registered");
++    }
++  }
++
+   @Override
+   public void finish()
+   {
+diff --git a/xbmc/platform/android/activity/JNIMainActivity.cpp b/xbmc/platform/android/activity/JNIMainActivity.cpp
+index c7ad304..8d3b0ea 100644
+--- a/xbmc/platform/android/activity/JNIMainActivity.cpp
++++ b/xbmc/platform/android/activity/JNIMainActivity.cpp
+@@ -49,6 +49,8 @@ void CJNIMainActivity::RegisterNatives(JNIEnv* env)
+         {"_callNative", "(JJ)V", reinterpret_cast<void*>(&CJNIMainActivity::_callNative)},
+         {"_onVisibleBehindCanceled", "()V",
+          reinterpret_cast<void*>(&CJNIMainActivity::_onVisibleBehindCanceled)},
++        {"_onPermissionResult", "(IZ)V",
++         reinterpret_cast<void*>(&CJNIMainActivity::_onPermissionResult)},
+     };
+     env->RegisterNatives(cMain, methods, sizeof(methods) / sizeof(methods[0]));
+   }
+@@ -107,6 +109,17 @@ void CJNIMainActivity::_onVisibleBehindCanceled(JNIEnv* env, jobject context)
+     m_appInstance->onVisibleBehindCanceled();
+ }
+ 
++void CJNIMainActivity::_onPermissionResult(JNIEnv* env,
++                                           jobject context,
++                                           jint permission,
++                                           jboolean granted)
++{
++  (void)env;
++  (void)context;
++  if (m_appInstance)
++    m_appInstance->onPermissionResult(permission, granted);
++}
++
+ void CJNIMainActivity::runNativeOnUiThread(void (*callback)(void*), void* variant)
+ {
+   call_method<void>(m_context,
+@@ -156,6 +169,11 @@ void CJNIMainActivity::_doFrame(JNIEnv *env, jobject context, jlong frameTimeNan
+     m_appInstance->doFrame(frameTimeNanos);
+ }
+ 
++void CJNIMainActivity::requestMicrophone()
++{
++  call_method<void>(m_context, "requestMicrophone", "()V");
++}
++
+ CJNIRect CJNIMainActivity::getDisplayRect()
+ {
+   return call_method<jhobject>(m_context,
+diff --git a/xbmc/platform/android/activity/JNIMainActivity.h b/xbmc/platform/android/activity/JNIMainActivity.h
+index 131cbe9..525c286 100644
+--- a/xbmc/platform/android/activity/JNIMainActivity.h
++++ b/xbmc/platform/android/activity/JNIMainActivity.h
+@@ -33,11 +33,13 @@ public:
+   static void _onInputDeviceChanged(JNIEnv *env, jobject context, jint deviceId);
+   static void _onInputDeviceRemoved(JNIEnv *env, jobject context, jint deviceId);
+   static void _onVisibleBehindCanceled(JNIEnv *env, jobject context);
++  static void _onPermissionResult(JNIEnv* env, jobject context, jint permission, jboolean granted);
+ 
+   static void _callNative(JNIEnv *env, jobject context, jlong funcAddr, jlong variantAddr);
+   static void runNativeOnUiThread(void (*callback)(void*), void* variant);
+ 
+   CJNIRect getDisplayRect();
++  void requestMicrophone();
+ 
+ private:
+   static CJNIMainActivity *m_appInstance;
+@@ -48,6 +50,7 @@ protected:
+   virtual void onVolumeChanged(int volume)=0;
+   virtual void doFrame(int64_t frameTimeNanos)=0;
+   void onVisibleBehindCanceled() override = 0;
++  virtual void onPermissionResult(int permission, bool granted) = 0;
+ 
+   virtual void onDisplayAdded(int displayId)=0;
+   virtual void onDisplayChanged(int displayId)=0;
+diff --git a/xbmc/platform/android/activity/XBMCApp.cpp b/xbmc/platform/android/activity/XBMCApp.cpp
+index 7d1ab0f..a4548b5 100644
+--- a/xbmc/platform/android/activity/XBMCApp.cpp
++++ b/xbmc/platform/android/activity/XBMCApp.cpp
+@@ -70,6 +70,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
++#include <utility>
+ 
+ #include <android/bitmap.h>
+ #include <android/configuration.h>
+@@ -1464,6 +1465,36 @@ void CXBMCApp::onActivityResult(int requestCode, int resultCode, CJNIIntent resu
+ {
+ }
+ 
++void CXBMCApp::RequestMicrophone(std::function<void(bool granted)> callback)
++{
++  std::function<void(bool granted)> previous;
++  {
++    std::unique_lock lock(m_permissionMutex);
++    previous = std::exchange(m_microphoneCallback, std::move(callback));
++  }
++  if (previous)
++    previous(false);
++
++  requestMicrophone();
++}
++
++void CXBMCApp::onPermissionResult(int permission, bool granted)
++{
++  CLog::Log(LOGINFO, "CXBMCApp::onPermissionResult: {} {}", permission,
++            granted ? "granted" : "refused");
++
++  if (permission == PERMISSION_MICROPHONE)
++  {
++    std::function<void(bool granted)> callback;
++    {
++      std::unique_lock lock(m_permissionMutex);
++      callback = std::exchange(m_microphoneCallback, nullptr);
++    }
++    if (callback)
++      callback(granted);
++  }
++}
++
+ void CXBMCApp::onVisibleBehindCanceled()
+ {
+   CLog::Log(LOGDEBUG, "Visible Behind Cancelled");
+diff --git a/xbmc/platform/android/activity/XBMCApp.h b/xbmc/platform/android/activity/XBMCApp.h
+index a98e3b5..df6bb89 100644
+--- a/xbmc/platform/android/activity/XBMCApp.h
++++ b/xbmc/platform/android/activity/XBMCApp.h
+@@ -17,10 +17,12 @@
+ #include "JNIXBMCMediaSession.h"
+ #include "interfaces/IAnnouncer.h"
+ #include "platform/xbmc.h"
++#include "threads/CriticalSection.h"
+ #include "threads/Event.h"
+ #include "utils/Geometry.h"
+ 
+ #include <atomic>
++#include <functional>
+ #include <map>
+ #include <memory>
+ #include <string>
+@@ -110,6 +112,7 @@ public:
+   virtual void onAudioFocusChange(int focusChange);
+   void doFrame(int64_t frameTimeNanos) override;
+   void onVisibleBehindCanceled() override;
++  void onPermissionResult(int permission, bool granted) override;
+ 
+   // implementation of CJNIInputManagerInputDeviceListener
+   void onInputDeviceAdded(int deviceId) override;
+@@ -166,6 +169,13 @@ public:
+                             const std::string& className = std::string());
+   std::vector<androidPackage> GetApplications() const;
+ 
++  /*!
++   \brief Ask the user for access to the microphone, unless it was granted before
++   \param callback Called on the Android UI thread with the answer. A request that is still open is
++   answered with a refusal.
++   */
++  void RequestMicrophone(std::function<void(bool granted)> callback);
++
+   static int GetMaxSystemVolume();
+   static float GetSystemVolume();
+   static void SetSystemVolume(float percent);
+@@ -262,6 +272,14 @@ private:
+   CEvent m_vsyncEvent;
+   CEvent m_displayChangeEvent;
+ 
++  // Request codes in Main.java
++  enum Permission
++  {
++    PERMISSION_MICROPHONE = 8946,
++  };
++  CCriticalSection m_permissionMutex;
++  std::function<void(bool granted)> m_microphoneCallback;
++
+   bool XBMC_DestroyDisplay();
+   bool XBMC_SetupDisplay();
+ 
+diff --git a/xbmc/platform/android/speech/SpeechRecognitionAndroid.cpp b/xbmc/platform/android/speech/SpeechRecognitionAndroid.cpp
+index c0a9905..fa94084 100644
+--- a/xbmc/platform/android/speech/SpeechRecognitionAndroid.cpp
++++ b/xbmc/platform/android/speech/SpeechRecognitionAndroid.cpp
+@@ -21,7 +21,6 @@
+ #include <androidjni/Context.h>
+ #include <androidjni/Intent.h>
+ #include <androidjni/IntentFilter.h>
+-#include <androidjni/PackageManager.h>
+ #include <androidjni/RecognizerIntent.h>
+ #include <androidjni/SpeechRecognizer.h>
+ #include <jni.h>
+@@ -45,23 +44,21 @@ void CSpeechRecognitionAndroid::StartSpeechRecognition(
+ {
+   if (CJNISpeechRecognizer::isRecognitionAvailable(m_context))
+   {
+-    if (CJNIContext::checkCallingOrSelfPermission("android.permission.RECORD_AUDIO") ==
+-        CJNIPackageManager::PERMISSION_GRANTED)
+-    {
+-      std::unique_lock lock(m_speechRecognitionListenersMutex);
+-      m_speechRecognitionListeners.emplace_back(
+-          std::make_unique<CSpeechRecognitionListenerAndroid>(listener, *this));
+-      lock.unlock();
+-
+-      // speech recognizer init must be called from the main thread:
+-      // https://developer.android.com/reference/android/speech/SpeechRecognizer
+-      jni::CJNIMainActivity::runNativeOnUiThread(RegisterSpeechRecognitionListener, this);
+-    }
+-    else
+-    {
+-      CLog::LogF(LOGERROR, "Permission RECORD_AUDIO is not granted");
+-      listener->OnError(speech::RecognitionError::INSUFFICIENT_PERMISSIONS);
+-    }
++    // Asks on the first use of voice input, and goes on by itself once the user agreed
++    CXBMCApp::Get().RequestMicrophone(
++        [weak = weak_from_this(), listener](bool granted)
++        {
++          const auto self = weak.lock();
++          if (granted && self)
++          {
++            self->StartListening(listener);
++          }
++          else
++          {
++            CLog::Log(LOGERROR, "Permission RECORD_AUDIO is not granted");
++            listener->OnError(speech::RecognitionError::INSUFFICIENT_PERMISSIONS);
++          }
++        });
+   }
+   else
+   {
+@@ -70,6 +67,19 @@ void CSpeechRecognitionAndroid::StartSpeechRecognition(
+   }
+ }
+ 
++void CSpeechRecognitionAndroid::StartListening(
++    const std::shared_ptr<speech::ISpeechRecognitionListener>& listener)
++{
++  std::unique_lock lock(m_speechRecognitionListenersMutex);
++  m_speechRecognitionListeners.emplace_back(
++      std::make_unique<CSpeechRecognitionListenerAndroid>(listener, *this));
++  lock.unlock();
++
++  // speech recognizer init must be called from the main thread:
++  // https://developer.android.com/reference/android/speech/SpeechRecognizer
++  jni::CJNIMainActivity::runNativeOnUiThread(RegisterSpeechRecognitionListener, this);
++}
++
+ void CSpeechRecognitionAndroid::RegisterSpeechRecognitionListener(void* thiz)
+ {
+   CSpeechRecognitionAndroid* sra = static_cast<CSpeechRecognitionAndroid*>(thiz);
+diff --git a/xbmc/platform/android/speech/SpeechRecognitionAndroid.h b/xbmc/platform/android/speech/SpeechRecognitionAndroid.h
+index cf0ee5d..95ab74e 100644
+--- a/xbmc/platform/android/speech/SpeechRecognitionAndroid.h
++++ b/xbmc/platform/android/speech/SpeechRecognitionAndroid.h
+@@ -23,7 +23,8 @@ class CJNIXBMCSpeechRecognitionListener;
+ }
+ 
+ class CSpeechRecognitionAndroid : public ISpeechRecognitionCallback,
+-                                  public speech::ISpeechRecognition
++                                  public speech::ISpeechRecognition,
++                                  public std::enable_shared_from_this<CSpeechRecognitionAndroid>
+ {
+ public:
+   explicit CSpeechRecognitionAndroid(const CJNIContext& context);
+@@ -39,6 +40,7 @@ public:
+ private:
+   CSpeechRecognitionAndroid() = delete;
+ 
++  void StartListening(const std::shared_ptr<speech::ISpeechRecognitionListener>& listener);
+   static void RegisterSpeechRecognitionListener(void* thiz);
+ 
+   const CJNIContext& m_context;

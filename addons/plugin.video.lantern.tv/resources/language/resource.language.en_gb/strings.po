@@ -1,0 +1,155 @@
+# Kodi Media Center language file
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Use your phone to send the playlist address"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Type the playlist address"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Choose a playlist file"
+msgstr ""
+
+msgctxt "#30004"
+msgid "All channels ({})"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Search channels"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Refresh the channel list"
+msgstr ""
+
+msgctxt "#30007"
+msgid "Change playlist"
+msgstr ""
+
+msgctxt "#30008"
+msgid "Forget playlist"
+msgstr ""
+
+msgctxt "#30009"
+msgid "More: {} to {} of {}"
+msgstr ""
+
+msgctxt "#30010"
+msgid "Playlist address from your TV provider"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Reading the playlist…"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Keep the address and try again later?"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Correct it"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Keep it"
+msgstr ""
+
+msgctxt "#30015"
+msgid "This removes the playlist address and the channel list from this device."
+msgstr ""
+
+msgctxt "#30016"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Forget"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Channel %d"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Live stream"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Other channels"
+msgstr ""
+
+msgctxt "#30030"
+msgid "The playlist cannot be read right now. This is the last saved list."
+msgstr ""
+
+msgctxt "#30031"
+msgid "No channel found for \"{}\""
+msgstr ""
+
+msgctxt "#30032"
+msgid "That channel is no longer in the playlist."
+msgstr ""
+
+msgctxt "#30033"
+msgid "{} does not answer right now."
+msgstr ""
+
+msgctxt "#30034"
+msgid "Channels: {}"
+msgstr ""
+
+msgctxt "#30040"
+msgid "The TV cannot reach the server of the playlist."
+msgstr ""
+
+msgctxt "#30041"
+msgid "The server refused access. Check the address with your TV provider."
+msgstr ""
+
+msgctxt "#30042"
+msgid "The server has no playlist at this address."
+msgstr ""
+
+msgctxt "#30043"
+msgid "The security certificate of that server is not trusted."
+msgstr ""
+
+msgctxt "#30044"
+msgid "There is no channel list at this address."
+msgstr ""
+
+msgctxt "#30045"
+msgid "The playlist is too large."
+msgstr ""
+
+msgctxt "#30046"
+msgid "The playlist could not be read."
+msgstr ""
+
+msgctxt "#30047"
+msgid "The playlist file could not be opened."
+msgstr ""
+
+msgctxt "#30048"
+msgid "That is not an address this app can use. It must start with http:// or https://"
+msgstr ""
+
+msgctxt "#30050"
+msgid "Playlist"
+msgstr ""
+
+msgctxt "#30051"
+msgid "The address is stored on this device and is not shown here."
+msgstr ""

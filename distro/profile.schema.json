@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lantern.invalid/profile.schema.json",
+  "title": "Lantern provisioning profile",
+  "description": "Describes the media sources and a few comfort settings applied on first run. The add-on's parser is stricter in ways a schema cannot express: at most 64 KB of UTF-8 JSON, no repeated keys, no control characters, valid host names and ports, no address listed twice, and one login per protocol, host and first folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sources"
+  ],
+  "anyOf": [
+    {
+      "properties": {
+        "sources": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "settings": {
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "settings"
+      ]
+    },
+    {
+      "required": [
+        "live_tv"
+      ]
+    }
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 80,
+      "description": "Shown on the TV."
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locale.language": {
+          "type": "string",
+          "pattern": "^(?:resource\\.language\\.[a-z]{2,3}(_[a-z]{2,4})?(@[a-z]+)?)$"
+        },
+        "locale.country": {
+          "type": "string",
+          "pattern": "^(?:[A-Za-z0-9 ()_.\\-]{1,64})$"
+        },
+        "locale.audiolanguage": {
+          "type": "string",
+          "pattern": "^(?:[A-Za-z0-9 ()_.\\-]{1,64})$"
+        },
+        "locale.subtitlelanguage": {
+          "type": "string",
+          "pattern": "^(?:[A-Za-z0-9 ()_.\\-]{1,64})$"
+        },
+        "videolibrary.updateonstartup": {
+          "type": "boolean"
+        },
+        "videolibrary.backgroundupdate": {
+          "type": "boolean"
+        },
+        "musiclibrary.updateonstartup": {
+          "type": "boolean"
+        },
+        "musiclibrary.backgroundupdate": {
+          "type": "boolean"
+        },
+        "musiclibrary.downloadinfo": {
+          "type": "boolean"
+        },
+        "videoplayer.adjustrefreshrate": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "videoplayer.preferdefaultflag": {
+          "type": "boolean"
+        },
+        "audiooutput.passthrough": {
+          "type": "boolean"
+        },
+        "filelists.showparentdiritems": {
+          "type": "boolean"
+        },
+        "screensaver.time": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "description": "Kodi settings a profile may change. Anything else is refused."
+    },
+    "autoplay": {
+      "enum": [
+        null,
+        "first"
+      ],
+      "description": "\"first\" plays the first video found once setup finishes."
+    },
+    "live_tv": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?@#|\\\\\\s]+(?:[/?][^#|\\\\\\s]*)?$",
+      "description": "Address of the M3U playlist of a TV provider, for the Live TV button. It usually holds a login: treat the profile as a secret."
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "content"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?:(?:[Ss][Mm][Bb]|[Nn][Ff][Ss])://[^/@;\\\\|?]+/+[^/\\\\|?][^\\\\|?]*|(?:[Dd][Aa][Vv]|[Hh][Tt][Tt][Pp])[Ss]?://[^/@;\\\\|?#]+(?:/[^\\\\|?#;]*)?)$",
+          "description": "Folder address without a user name or password. The path is literal text for smb and nfs, percent-encoded for http, https, dav and davs."
+        },
+        "content": {
+          "enum": [
+            "movies",
+            "tvshows",
+            "musicvideos",
+            "music",
+            "mixed"
+          ],
+          "description": "mixed lets the add-on work out what each folder holds."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256,
+          "description": "For SMB a domain can be given as DOMAIN\\user."
+        },
+        "password": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "password": {
+                "minLength": 1
+              }
+            },
+            "required": [
+              "password"
+            ]
+          },
+          "then": {
+            "required": [
+              "username"
+            ],
+            "properties": {
+              "username": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "url": {
+                "pattern": "^[Nn][Ff][Ss]:"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "username": {
+                "maxLength": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

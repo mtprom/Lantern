@@ -1,0 +1,159 @@
+# GitHub Actions workflow. GitHub only runs workflows from /.github/workflows, so copy it there
+# (or call it from there) to activate it. Actions are pinned by commit.
+name: Lantern
+
+on:
+  push:
+    branches: [main]
+    paths: ['**']
+  pull_request:
+    paths: ['**']
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Also compile Kodi from source (hours)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lantern-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: .
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --target repack -t lantern-repack ci
+      - name: Build tool and add-on tests
+        run: >-
+          docker run --rm --network none -v "$PWD:/repo:ro" --entrypoint python3 lantern-repack
+          -m pytest -q -p no:cacheprovider tools/tests tests/unit
+      - name: Android layer, without the NDK
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" --entrypoint bash lantern-repack
+          -c 'git clone -q --depth 1 --branch
+          "$(python3 -c "import json;print(json.load(open(\"distro/distro.json\"))[\"kodi\"][\"tag\"])")"
+          https://github.com/xbmc/xbmc /tmp/kodi && android/check.sh --kodi /tmp/kodi'
+
+  repack:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - *checkout
+      - run: docker build --target repack -t lantern-repack ci
+      - name: Restore pinned downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # Only files whose hash is checked on use. The throwaway key is not cached.
+          path: |
+            ~/lantern-cache/apk
+            ~/lantern-cache/maven
+          key: downloads-${{ matrix.abi }}-${{ hashFiles('distro/distro.json', 'distro/java-deps.lock.json') }}
+      - name: Build twice and compare
+        run: |
+          mkdir -p ~/lantern-cache out
+          lantern() {
+            docker run --rm -v "$PWD:/repo:ro" -v ~/lantern-cache:/cache -v "$PWD/out:/out" \
+              lantern-repack "$@"
+          }
+          lantern repack --abi ${{ matrix.abi }} --out /out/lantern-${{ matrix.abi }}-repack.apk
+          sudo rm -rf ~/lantern-cache/src ~/lantern-cache/android
+          lantern repack --abi ${{ matrix.abi }} --out /out/second.apk
+          cmp out/lantern-${{ matrix.abi }}-repack.apk out/second.apk
+          sudo rm out/second.apk
+          lantern verify /out/lantern-${{ matrix.abi }}-repack.apk
+          sudo rm -f ~/lantern-cache/debug.*
+          sudo chown -R "$USER" ~/lantern-cache out
+      - &upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lantern-${{ matrix.abi }}-${{ github.job }}
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # Two jobs, because a hosted runner stops after six hours and tools/depends is the part that
+  # rarely changes. The second job starts from the first one's cached work directory.
+  source-depends:
+    if: github.event_name == 'workflow_dispatch' && inputs.source
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: &abis
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    steps:
+      - *checkout
+      - &key
+        name: Name the native inputs
+        id: key
+        run: echo "key=$(tools/lantern native-key --abi ${{ matrix.abi }})" >> "$GITHUB_OUTPUT"
+      - &work
+        name: Restore the work directory
+        id: work
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/work
+          key: work-${{ steps.key.outputs.key }}
+      - &image
+        name: Build the image
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          docker build --target source -t lantern-source ci
+      - name: Compile the dependencies
+        if: steps.work.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/work
+          docker run --rm -v "$PWD:/repo:ro" -v ~/work:/work -v ~/lantern-cache:/cache \
+            lantern-source source --abi ${{ matrix.abi }} --work /work --until binary-addons
+          sudo chown -R "$USER" ~/work
+
+  source:
+    needs: source-depends
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: *abis
+    steps:
+      - *checkout
+      - *key
+      - *work
+      - *image
+      - name: Restore ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/lantern-cache/ccache
+          key: ccache-${{ matrix.abi }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.abi }}-
+      - name: Compile Kodi and package it
+        run: |
+          mkdir -p ~/lantern-cache out
+          lantern() {
+            docker run --rm -v "$PWD:/repo:ro" -v ~/work:/work -v ~/lantern-cache:/cache \
+              -v "$PWD/out:/out" lantern-source "$@"
+          }
+          lantern source --abi ${{ matrix.abi }} --work /work \
+            --out /out/lantern-${{ matrix.abi }}-source.apk
+          lantern verify /out/lantern-${{ matrix.abi }}-source.apk
+          sudo rm -f ~/lantern-cache/debug.*
+          sudo chown -R "$USER" ~/lantern-cache out ~/work
+      - *upload

@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<settings version="1">
+    <section id="service.lantern.setup">
+        <category id="setup" label="30000">
+            <group id="1">
+                <setting id="open" type="action" label="30001" help="30002">
+                    <level>0</level>
+                    <data>RunScript(service.lantern.setup)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+            </group>
+        </category>
+    </section>
+</settings>

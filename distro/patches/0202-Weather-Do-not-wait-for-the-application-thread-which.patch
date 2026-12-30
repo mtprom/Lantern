@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 15:47:23 +0000
+Subject: [PATCH] Weather: Do not wait for the application thread, which may be
+ waiting for us on exit
+
+---
+ xbmc/weather/WeatherManager.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/xbmc/weather/WeatherManager.cpp b/xbmc/weather/WeatherManager.cpp
+index 28e8818..c96dc0e 100644
+--- a/xbmc/weather/WeatherManager.cpp
++++ b/xbmc/weather/WeatherManager.cpp
+@@ -286,7 +286,8 @@ void CWeatherManager::OnJobComplete(unsigned int jobID, bool success, CJob* job)
+ 
+   // Send a message that we're done.
+   CGUIMessage msg(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_WEATHER_FETCHED);
+-  CServiceBroker::GetAppMessenger()->SendGUIMessage(msg, WINDOW_INVALID, true);
++  // Do not wait for it: on exit the application thread waits for this job (CJobManager::CancelJobs).
++  CServiceBroker::GetAppMessenger()->SendGUIMessage(msg, WINDOW_INVALID, false);
+ }
+ 
+ void CWeatherManager::OnSettingChanged(const std::shared_ptr<const CSetting>& setting)
+-- 
+2.43.0
+
