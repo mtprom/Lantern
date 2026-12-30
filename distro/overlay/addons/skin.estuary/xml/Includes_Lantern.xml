@@ -2,53 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later
      Layout and icons derived from the Lantern 1.3 dashboard add-on (GPL-3.0-or-later). -->
 <includes>
-	<include name="LnContent50">
-		<content>
-			<include content="LnContinueItem">
-				<param name="n" value="1" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="2" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="3" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="4" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="5" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="6" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="7" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="8" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="9" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="10" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="11" />
-			</include>
-			<include content="LnContinueItem">
-				<param name="n" value="12" />
-			</include>
-		</content>
-	</include>
-	<include name="LnContent51">
-		<content limit="20" target="videos">$VAR[LnNewMovies]</content>
-	</include>
-	<include name="LnContent52">
-		<content limit="20" target="videos">$VAR[LnNewEpisodes]</content>
-	</include>
-	<expression name="LnHasRows">[!String.IsEmpty(Skin.String(cw.1.path)) | Library.HasContent(movies) | Library.HasContent(tvshows)]</expression>
+	<expression name="LnHasRows">[Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0) | Integer.IsGreater(Container(52).NumItems,0) | Integer.IsGreater(Container(53).NumItems,0) | Integer.IsGreater(Container(54).NumItems,0) | Integer.IsGreater(Container(55).NumItems,0) | Integer.IsGreater(Container(56).NumItems,0) | Integer.IsGreater(Container(57).NumItems,0)]</expression>
 	<!-- One menu word. The line and the colour follow the focus. -->
 	<include name="LnMenuItem">
 		<definition>
@@ -205,18 +159,11 @@
 	</include>
 	<!-- A heading and a list. The grouplist around the rows skips hidden ones. -->
 	<include name="LnRow">
-		<param name="art_info">ListItem.Art(fanart)</param>
-		<param name="up51">false</param>
-		<param name="up50">false</param>
-		<param name="down51">false</param>
-		<param name="down52">false</param>
-		<param name="note_info">ListItem.Property(none)</param>
-		<param name="percent_info">ListItem.PercentPlayed</param>
 		<definition>
 			<control type="group" id="$PARAM[id]0">
 				<width>1920</width>
 				<height>425</height>
-				<visible>$PARAM[visible]</visible>
+				<visible>String.IsEmpty(Window(home).Property(ln.empty.$PARAM[feed]))</visible>
 				<control type="label">
 					<left>94</left>
 					<top>0</top>
@@ -226,6 +173,7 @@
 					<aligny>center</aligny>
 					<textcolor>ln_text</textcolor>
 					<label>$PARAM[heading]</label>
+					<visible>Integer.IsGreater(Container($PARAM[id]).NumItems,0)</visible>
 				</control>
 				<control type="label">
 					<left>1500</left>
@@ -248,28 +196,26 @@
 					<scrolltime tween="cubic" easing="out">160</scrolltime>
 					<preloaditems>2</preloaditems>
 					<onfocus>SetProperty(row,$PARAM[id])</onfocus>
-					<onup condition="$PARAM[up51]">SetFocus(51)</onup>
-					<onup condition="!$PARAM[up51] + $PARAM[up50]">SetFocus(50)</onup>
-					<onup condition="!$PARAM[up51] + !$PARAM[up50]">SetFocus(11)</onup>
-					<ondown condition="$PARAM[down51]">SetFocus(51)</ondown>
-					<ondown condition="!$PARAM[down51] + $PARAM[down52]">SetFocus(52)</ondown>
+					<onclick>RunPlugin($INFO[Container($PARAM[id]).ListItem.Property($PARAM[route])])</onclick>
+					<onup>NotifyAll(service.lantern.setup,row_up)</onup>
+					<ondown>NotifyAll(service.lantern.setup,row_down)</ondown>
 					<onback>SetFocus(11)</onback>
 					<itemlayout width="438" height="345">
 						<include content="LnTile">
-							<param name="title" value="$PARAM[title]" />
-							<param name="line2" value="$PARAM[line2]" />
-							<param name="art_info" value="$PARAM[art_info]" />
-							<param name="note_info" value="$PARAM[note_info]" />
-							<param name="percent_info" value="$PARAM[percent_info]" />
+							<param name="title" value="$INFO[ListItem.Label]" />
+							<param name="line2" value="$INFO[ListItem.Year]$INFO[ListItem.Season,   S]$INFO[ListItem.Episode,E]" />
+							<param name="art_info" value="ListItem.Art(fanart)" />
+							<param name="note_info" value="ListItem.Property(left)" />
+							<param name="percent_info" value="ListItem.Property(percent)" />
 						</include>
 					</itemlayout>
 					<focusedlayout width="438" height="345">
 						<include content="LnTile">
-							<param name="title" value="$PARAM[title]" />
-							<param name="line2" value="$PARAM[line2]" />
-							<param name="art_info" value="$PARAM[art_info]" />
-							<param name="note_info" value="$PARAM[note_info]" />
-							<param name="percent_info" value="$PARAM[percent_info]" />
+							<param name="title" value="$INFO[ListItem.Label]" />
+							<param name="line2" value="$INFO[ListItem.Year]$INFO[ListItem.Season,   S]$INFO[ListItem.Episode,E]" />
+							<param name="art_info" value="ListItem.Art(fanart)" />
+							<param name="note_info" value="ListItem.Property(left)" />
+							<param name="percent_info" value="ListItem.Property(percent)" />
 						</include>
 						<control type="image">
 							<left>4</left>
@@ -280,70 +226,82 @@
 							<visible>Control.HasFocus($PARAM[id])</visible>
 						</control>
 					</focusedlayout>
-					<include>LnContent$PARAM[id]</include>
+					<content limit="20">plugin://plugin.video.lantern/?action=row&amp;feed=$PARAM[feed]&amp;stamp=$INFO[Window(home).Property(ln.refresh)]</content>
 				</control>
 			</control>
-		</definition>
-	</include>
-	<!-- Continue Watching. The service writes these skin settings (home.py), so the row is there before Python runs. -->
-	<include name="LnContinueItem">
-		<definition>
-			<item id="$PARAM[n]">
-				<visible>!String.IsEmpty(Skin.String(cw.$PARAM[n].path))</visible>
-				<label>$INFO[Skin.String(cw.$PARAM[n].title)]</label>
-				<label2>$INFO[Skin.String(cw.$PARAM[n].tag)]</label2>
-				<property name="meta">$INFO[Skin.String(cw.$PARAM[n].meta)]</property>
-				<property name="left">$INFO[Skin.String(cw.$PARAM[n].left)]</property>
-				<property name="percent">$INFO[Skin.String(cw.$PARAM[n].percent)]</property>
-				<property name="kind">$INFO[Skin.String(cw.$PARAM[n].kind)]</property>
-				<property name="fanart">$INFO[Skin.String(cw.$PARAM[n].art)]</property>
-				<property name="path">$INFO[Skin.String(cw.$PARAM[n].path)]</property>
-				<onclick>PlayMedia($ESCINFO[Skin.String(cw.$PARAM[n].path)],resume)</onclick>
-			</item>
 		</definition>
 	</include>
 	<variable name="LnIcon25">
 		<value condition="Control.HasFocus(25)">ln_on_accent</value>
 		<value>ln_text</value>
 	</variable>
-	<variable name="LnIcon26">
-		<value condition="Control.HasFocus(26)">ln_on_accent</value>
-		<value>ln_text</value>
-	</variable>
 	<variable name="LnIcon27">
 		<value condition="Control.HasFocus(27)">ln_on_accent</value>
 		<value>ln_text</value>
 	</variable>
-	<!-- Kodi never lists a folder again that was empty the first time (CDirectoryProvider::OnEventPublished). The address changes when
-	     the library gets its first title, and that makes it look. -->
-	<variable name="LnNewMovies">
-		<value condition="Library.HasContent(movies)">videodb://recentlyaddedmovies/</value>
-	</variable>
-	<variable name="LnNewEpisodes">
-		<value condition="Library.HasContent(tvshows)">videodb://recentlyaddedepisodes/</value>
-	</variable>
 	<variable name="LnArt">
+		<value condition="String.IsEqual(Window.Property(row),50)">$INFO[Container(50).ListItem.Art(fanart)]</value>
 		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Art(fanart)]</value>
 		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Art(fanart)]</value>
-		<value>$INFO[Container(50).ListItem.Property(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),53)">$INFO[Container(53).ListItem.Art(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),54)">$INFO[Container(54).ListItem.Art(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),55)">$INFO[Container(55).ListItem.Art(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),56)">$INFO[Container(56).ListItem.Art(fanart)]</value>
+		<value condition="String.IsEqual(Window.Property(row),57)">$INFO[Container(57).ListItem.Art(fanart)]</value>
 	</variable>
 	<variable name="LnTitle">
-		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Title]</value>
-		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.TVShowTitle]</value>
-		<value>$INFO[Container(50).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),50)">$INFO[Container(50).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),53)">$INFO[Container(53).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),54)">$INFO[Container(54).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),55)">$INFO[Container(55).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),56)">$INFO[Container(56).ListItem.Label]</value>
+		<value condition="String.IsEqual(Window.Property(row),57)">$INFO[Container(57).ListItem.Label]</value>
 	</variable>
 	<variable name="LnKind">
-		<value condition="String.IsEqual(Window.Property(row),51)">$LOCALIZE[20338]</value>
-		<value condition="String.IsEqual(Window.Property(row),52)">$LOCALIZE[20359]</value>
-		<value>$INFO[Container(50).ListItem.Property(kind)]</value>
+		<value condition="String.IsEqual(Window.Property(row),50)">Continue Watching</value>
+		<value condition="String.IsEqual(Window.Property(row),51)">Next Episodes</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">Trending Movies</value>
+		<value condition="String.IsEqual(Window.Property(row),53)">Trending TV Shows</value>
+		<value condition="String.IsEqual(Window.Property(row),54)">Popular Movies</value>
+		<value condition="String.IsEqual(Window.Property(row),55)">Popular TV Shows</value>
+		<value condition="String.IsEqual(Window.Property(row),56)">Recently Released Movies</value>
+		<value condition="String.IsEqual(Window.Property(row),57)">My Watchlist</value>
 	</variable>
 	<variable name="LnMeta">
+		<value condition="String.IsEqual(Window.Property(row),50)">$INFO[Container(50).ListItem.Year]$INFO[Container(50).ListItem.Duration(mins),   •   , min]$INFO[Container(50).ListItem.Genre,   •   ]</value>
 		<value condition="String.IsEqual(Window.Property(row),51)">$INFO[Container(51).ListItem.Year]$INFO[Container(51).ListItem.Duration(mins),   •   , min]$INFO[Container(51).ListItem.Genre,   •   ]</value>
-		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Season,S]$INFO[Container(52).ListItem.Episode, E]$INFO[Container(52).ListItem.Title,   •   ]$INFO[Container(52).ListItem.Duration(mins),   •   , min]</value>
-		<value>$INFO[Container(50).ListItem.Property(meta)]</value>
+		<value condition="String.IsEqual(Window.Property(row),52)">$INFO[Container(52).ListItem.Year]$INFO[Container(52).ListItem.Duration(mins),   •   , min]$INFO[Container(52).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),53)">$INFO[Container(53).ListItem.Year]$INFO[Container(53).ListItem.Duration(mins),   •   , min]$INFO[Container(53).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),54)">$INFO[Container(54).ListItem.Year]$INFO[Container(54).ListItem.Duration(mins),   •   , min]$INFO[Container(54).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),55)">$INFO[Container(55).ListItem.Year]$INFO[Container(55).ListItem.Duration(mins),   •   , min]$INFO[Container(55).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),56)">$INFO[Container(56).ListItem.Year]$INFO[Container(56).ListItem.Duration(mins),   •   , min]$INFO[Container(56).ListItem.Genre,   •   ]</value>
+		<value condition="String.IsEqual(Window.Property(row),57)">$INFO[Container(57).ListItem.Year]$INFO[Container(57).ListItem.Duration(mins),   •   , min]$INFO[Container(57).ListItem.Genre,   •   ]</value>
 	</variable>
 	<variable name="LnAction">
 		<value condition="String.IsEqual(Window.Property(row),50) + Integer.IsGreater(Container(50).ListItem.Property(percent),0)">$LOCALIZE[13404]</value>
-		<value>$LOCALIZE[208]</value>
+		<value condition="String.IsEqual(Window.Property(row),50)">$LOCALIZE[208]</value>
+		<value>Details</value>
 	</variable>
+	<variable name="LnPause">
+		<value condition="Player.Paused">Play</value>
+		<value>Pause</value>
+	</variable>
+	<include name="LnPlayerButton">
+		<param name="visible">true</param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>214</width><height>82</height>
+				<visible>$PARAM[visible]</visible>
+				<label>$PARAM[label]</label>
+				<align>center</align><aligny>center</aligny>
+				<font>font30_title</font>
+				<textcolor>ln_text</textcolor><focusedcolor>ln_on_accent</focusedcolor>
+				<texturefocus colordiffuse="ln_accent" border="40">lantern/round.png</texturefocus>
+				<texturenofocus colordiffuse="ln_tile" border="40">lantern/round.png</texturenofocus>
+				<onclick>$PARAM[click]</onclick>
+			</control>
+		</definition>
+	</include>
 </includes>

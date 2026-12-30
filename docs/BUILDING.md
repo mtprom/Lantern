@@ -109,3 +109,20 @@ that hand over a cached work directory, because hosted runners stop after six ho
 ## Tests
 
 `python3 -m pytest tools/tests` needs no SDK and no network.
+
+## Rebuilding the 0.2 asset update
+
+The Android and native code for 0.2 is unchanged from Lantern 0.1.0. The following commands use the two original [0.1.0 release files](https://github.com/mtprom/lantern/releases/tag/v0.1.0) saved in a separate directory. Both tools check their base file against its pinned SHA-256. Run from a clean checkout using Python 3.11+, JDK 17+ and Android SDK Build Tools 37.0.0 under ANDROID_HOME.
+
+```sh
+mkdir -p out
+python3 tools/refresh_apk.py /path/to/0.1.0/lantern.apk out/lantern.apk
+python3 tools/refresh_source.py /path/to/0.1.0/lantern-source.tar.gz out/lantern-source.tar.gz
+(cd out && shasum -a 256 lantern.apk lantern-source.tar.gz > SHA256SUMS)
+```
+
+The first command makes a **test build** by default. For a release set LANTERN_KEYSTORE and LANTERN_KEYSTORE_PASSWORD_FILE to private files outside the repository, then add `--release` to the first command and use a new output directory. This requires the original signing certificate and passes the result through release verification. Regenerate the checksums after signing. Neither tool overwrites a previous output.
+
+The build retrieves missing add-on sources over HTTPS into LANTERN_CACHE/addons, verifies the exact hashes in `distro/addons/lock.json`, and embeds the modified add-ons in the APK. The complete source archive includes the original ZIPs under `lantern/distro/addons/` for offline builds. Do not upload build caches or signer files. The original ZIPs include upstream API client keys. Review their use before distribution.
+
+Use the full native build above for Android, Kodi, patch or native dependency changes. The source refresh checks the inputs against the 0.1.0 archive and fails if native inputs have changed.

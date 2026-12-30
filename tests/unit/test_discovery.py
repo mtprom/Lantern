@@ -78,23 +78,21 @@ def test_scan_finds_open_ports_and_stops():
         assert list(scan.open_ports([("127.0.0.1", port)], stop=lambda: True)) == []
 
 
-def test_scan_gives_up_on_silent_targets():
-    # Loopback only: tests must never touch the real network. A listener whose queue is full ignores new connections.
-    server = socket.socket()
-    server.bind(("127.0.0.1", 0))
-    server.listen(0)
-    fill = []
-    for _ in range(4):
-        sock = socket.socket()
-        sock.setblocking(False)
-        sock.connect_ex(server.getsockname())
-        fill.append(sock)
-    time.sleep(0.1)
-    start = time.monotonic()
-    assert list(scan.open_ports([server.getsockname()] * 100, timeout=0.2, limit=50)) == []
-    assert 0.2 < time.monotonic() - start < 3
-    for sock in fill + [server]:
-        sock.close()
+def test_scan_gives_up_on_silent_targets(monkeypatch):
+    # A saturated listen queue still completes connections on macOS. Keep the real
+    # loopback sockets and selector, but simulate a peer that never signals readiness.
+    class SilentSelector(scan.selectors.DefaultSelector):
+        def select(self, timeout=None):
+            time.sleep(timeout)
+            return []
+
+    monkeypatch.setattr(scan.selectors, "DefaultSelector", SilentSelector)
+    with socket.socket() as server:
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        start = time.monotonic()
+        assert list(scan.open_ports([server.getsockname()] * 100, timeout=0.2, limit=50)) == []
+        assert 0.35 < time.monotonic() - start < 3  # two batches of 50
 
 
 def test_neighbours_only_on_private_networks():

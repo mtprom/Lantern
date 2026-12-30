@@ -13,7 +13,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import scrapers
+from . import scrapers, vendor
 from .config import DISTRO, ROOT, LanternError
 
 MANIFEST = "system/addon-manifest.xml"
@@ -175,6 +175,11 @@ def build(cfg, read, base_names, profile=None, addons=None, log=print):
         added.append(addon_id(directory))
         for relative, path in walk(directory):
             files[f"addons/{directory.name}/{relative}"] = path.read_bytes()
+    if addons == ROOT / "addons":
+        from . import playback
+        added += vendor.install(files)
+        playback.apply(files)
+        vendor.bridge(files)
     if not added:
         log("warning: no add-ons to bundle")
     ours = scrapers.build(cfg, read, base_names)

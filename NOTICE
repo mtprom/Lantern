@@ -29,6 +29,11 @@ Parts made by others
 * Home screen layout and icons: derived from the Lantern 1.3 dashboard add-on, GPL-3.0-or-later.
 * Film scraper, by Team Kodi: GPL-2.0-or-later. Series scraper, by Team Kodi: GPL-3.0-or-later. Changed copies are
   included as metadata.lantern.movies and metadata.lantern.tvshows.
+* Umbrella 6.8.05 (Umbrella) and CocoScrapers 1.0.32 (CocoJoe), GPL version 3. Lantern modified the
+  playback and catalogue integration in December 2026. The complete source bundle includes the original
+  archives in distro/addons. Git tracks their URLs and hashes in distro/addons/lock.json. Lantern's build-time changes are in tools/lanternlib.
+* The Kodi Python modules Requests (Apache-2.0), certifi (MPL-2.0), chardet (LGPL-2.1), idna
+  (BSD-3-Clause) and urllib3 (MIT) retain their authors' notices in each add-on's LICENSE.txt.
 * FFmpeg, configured with version 3 of the GPL: https://ffmpeg.org
 * Samba, GPL-3.0-or-later: https://www.samba.org
 * Python and its modules, OpenSSL, the Android NDK's C++ library (Apache License 2.0 with LLVM exceptions), the Rust

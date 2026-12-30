@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="service.lantern.setup" name="Lantern setup" version="0.1.0" provider-name="Lantern">
+<addon id="service.lantern.setup" name="Lantern setup" version="0.2.0" provider-name="Lantern">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
     </requires>
@@ -8,8 +8,8 @@
         <provides>executable</provides>
     </extension>
     <extension point="xbmc.addon.metadata">
-        <summary lang="en_GB">First-run setup: phone pairing, network discovery and provisioning</summary>
-        <description lang="en_GB">Finds shared folders on your network, or lets you type the address of your server on a phone, then adds them to the library. It can also apply a profile file placed on the device. It adds only the folders you choose.</description>
+        <summary lang="en_GB">Accounts, playback and Live TV</summary>
+        <description lang="en_GB">Connect TorBox and Trakt, set playback preferences and configure Live TV.</description>
         <platform>all</platform>
         <license>GPL-2.0-or-later</license>
         <assets>

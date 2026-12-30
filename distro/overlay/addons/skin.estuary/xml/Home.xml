@@ -3,11 +3,8 @@
      Layout and icons derived from the Lantern 1.3 dashboard add-on (GPL-3.0-or-later). -->
 <!-- Replaces Estuary's Home.xml. Everything here is drawn by Kodi itself: no add-on runs to show it. -->
 <window>
-	<defaultcontrol>11</defaultcontrol>
+	<defaultcontrol>61</defaultcontrol>
 	<backgroundcolor>ln_bg</backgroundcolor>
-	<onload condition="!String.IsEmpty(Skin.String(cw.1.path))">SetProperty(row,50)</onload>
-	<onload condition="String.IsEmpty(Skin.String(cw.1.path)) + Library.HasContent(movies)">SetProperty(row,51)</onload>
-	<onload condition="String.IsEmpty(Skin.String(cw.1.path)) + !Library.HasContent(movies) + Library.HasContent(tvshows)">SetProperty(row,52)</onload>
 	<controls>
 		<control type="image">
 			<include>FullScreenDimensions</include>
@@ -31,16 +28,6 @@
 			<include>FullScreenDimensions</include>
 			<texture colordiffuse="ln_bg">lantern/shade.png</texture>
 			<visible>$EXP[LnHasRows]</visible>
-		</control>
-		<control type="label">
-			<left>94</left>
-			<top>30</top>
-			<width>242</width>
-			<height>86</height>
-			<font>font40_title</font>
-			<aligny>center</aligny>
-			<textcolor>ln_text</textcolor>
-			<label>@APP_NAME@</label>
 		</control>
 		<!-- What the highlighted title is -->
 		<control type="group">
@@ -125,9 +112,14 @@
 				<focusedcolor>ln_on_accent</focusedcolor>
 				<texturefocus colordiffuse="ln_accent" border="44">lantern/round.png</texturefocus>
 				<texturenofocus colordiffuse="30FFFFFF" border="44">lantern/round.png</texturenofocus>
-				<onclick condition="String.IsEqual(Window.Property(row),50) + Integer.IsGreater(Container(50).NumItems,0)">PlayMedia($ESCINFO[Container(50).ListItem.Property(path)],resume)</onclick>
-				<onclick condition="String.IsEqual(Window.Property(row),51) + Integer.IsGreater(Container(51).NumItems,0)">PlayMedia($ESCINFO[Container(51).ListItem.FileNameAndPath],resume)</onclick>
-				<onclick condition="String.IsEqual(Window.Property(row),52) + Integer.IsGreater(Container(52).NumItems,0)">PlayMedia($ESCINFO[Container(52).ListItem.FileNameAndPath],resume)</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),50) + Integer.IsGreater(Container(50).NumItems,0)">RunPlugin($INFO[Container(50).ListItem.Property(path)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),51) + Integer.IsGreater(Container(51).NumItems,0)">RunPlugin($INFO[Container(51).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),52) + Integer.IsGreater(Container(52).NumItems,0)">RunPlugin($INFO[Container(52).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),53) + Integer.IsGreater(Container(53).NumItems,0)">RunPlugin($INFO[Container(53).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),54) + Integer.IsGreater(Container(54).NumItems,0)">RunPlugin($INFO[Container(54).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),55) + Integer.IsGreater(Container(55).NumItems,0)">RunPlugin($INFO[Container(55).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),56) + Integer.IsGreater(Container(56).NumItems,0)">RunPlugin($INFO[Container(56).ListItem.Property(details)])</onclick>
+				<onclick condition="String.IsEqual(Window.Property(row),57) + Integer.IsGreater(Container(57).NumItems,0)">RunPlugin($INFO[Container(57).ListItem.Property(details)])</onclick>
 				<onup>SetFocus(9000)</onup>
 				<ondown>SetFocus(60)</ondown>
 				<onleft>noop</onleft>
@@ -154,15 +146,15 @@
 				<onclick>NotifyAll(service.lantern.setup,remove_card)</onclick>
 				<onleft>11</onleft>
 				<onright>noop</onright>
-				<visible>String.IsEqual(Window.Property(row),50) + !String.IsEmpty(Skin.String(cw.1.path))</visible>
+				<visible>String.IsEqual(Window.Property(row),50) + Integer.IsGreater(Container(50).NumItems,0)</visible>
 			</control>
-			<!-- Nothing in the library yet -->
+			<!-- No online rows yet -->
 			<control type="button" id="15">
 				<left>96</left>
-				<top>645</top>
+				<top>620</top>
 				<width>340</width>
 				<height>92</height>
-				<label>$ADDON[service.lantern.setup 30100]</label>
+				<label>Accounts</label>
 				<font>font30_title</font>
 				<align>center</align>
 				<aligny>center</aligny>
@@ -170,7 +162,7 @@
 				<focusedcolor>ln_on_accent</focusedcolor>
 				<texturefocus colordiffuse="ln_accent" border="45">lantern/round.png</texturefocus>
 				<texturenofocus colordiffuse="30FFFFFF" border="45">lantern/round.png</texturenofocus>
-				<onclick>RunScript(service.lantern.setup)</onclick>
+				<onclick>RunScript(service.lantern.setup,accounts)</onclick>
 				<onup>SetFocus(9000)</onup>
 				<ondown>noop</ondown>
 				<onleft>noop</onleft>
@@ -188,7 +180,7 @@
 				<font>font_MainMenu</font>
 				<aligny>center</aligny>
 				<textcolor>ln_text</textcolor>
-				<label>$ADDON[service.lantern.setup 30101]</label>
+				<label>Browse movies and TV shows</label>
 			</control>
 			<control type="label">
 				<left>97</left>
@@ -198,14 +190,14 @@
 				<font>font32</font>
 				<aligny>center</aligny>
 				<textcolor>ln_dim</textcolor>
-				<label>$ADDON[service.lantern.setup 30102]</label>
+				<label>Use the menu above to explore titles or connect your accounts.</label>
 			</control>
 		</control>
 		<control type="grouplist" id="60">
 			<left>0</left>
 			<top>625</top>
 			<width>1920</width>
-			<height>455</height>
+			<height>425</height>
 			<orientation>vertical</orientation>
 			<itemgap>0</itemgap>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -213,108 +205,116 @@
 			<ondown>SetFocus(9000)</ondown>
 			<include content="LnRow">
 				<param name="id" value="50" />
-				<param name="down51" value="Library.HasContent(movies)" />
-				<param name="down52" value="Library.HasContent(tvshows)" />
-				<param name="visible" value="!String.IsEmpty(Skin.String(cw.1.path))" />
-				<param name="heading" value="$ADDON[service.lantern.setup 30103]" />
-				<param name="title" value="$INFO[ListItem.Label]" />
-				<param name="line2" value="$INFO[ListItem.Label2]" />
-				<param name="art_info" value="ListItem.Property(fanart)" />
-				<param name="note_info" value="ListItem.Property(left)" />
-				<param name="percent_info" value="ListItem.Property(percent)" />
+				<param name="route" value="path" />
+				<param name="feed" value="continue" />
+				<param name="heading" value="Continue Watching" />
 			</include>
 			<include content="LnRow">
 				<param name="id" value="51" />
-				<param name="up50" value="[!String.IsEmpty(Skin.String(cw.1.path))]" />
-				<param name="down52" value="Library.HasContent(tvshows)" />
-				<param name="visible" value="Library.HasContent(movies)" />
-				<param name="heading" value="$LOCALIZE[20386]" />
-				<param name="title" value="$INFO[ListItem.Title]" />
-				<param name="line2" value="$INFO[ListItem.Year]" />
+				<param name="route" value="details" />
+				<param name="feed" value="next" />
+				<param name="heading" value="Next Episodes" />
 			</include>
 			<include content="LnRow">
 				<param name="id" value="52" />
-				<param name="up51" value="Library.HasContent(movies)" />
-				<param name="up50" value="[!String.IsEmpty(Skin.String(cw.1.path))]" />
-				<param name="visible" value="Library.HasContent(tvshows)" />
-				<param name="heading" value="$LOCALIZE[20387]" />
-				<param name="title" value="$INFO[ListItem.TVShowTitle]" />
-				<param name="line2" value="$INFO[ListItem.Season,S]$INFO[ListItem.Episode, E]$INFO[ListItem.Title,   ]" />
+				<param name="route" value="details" />
+				<param name="feed" value="movies" />
+				<param name="heading" value="Trending Movies" />
+			</include>
+			<include content="LnRow">
+				<param name="id" value="53" />
+				<param name="route" value="details" />
+				<param name="feed" value="tvshows" />
+				<param name="heading" value="Trending TV Shows" />
+			</include>
+			<include content="LnRow">
+				<param name="id" value="54" />
+				<param name="route" value="details" />
+				<param name="feed" value="popular_movies" />
+				<param name="heading" value="Popular Movies" />
+			</include>
+			<include content="LnRow">
+				<param name="id" value="55" />
+				<param name="route" value="details" />
+				<param name="feed" value="popular_tvshows" />
+				<param name="heading" value="Popular TV Shows" />
+			</include>
+			<include content="LnRow">
+				<param name="id" value="56" />
+				<param name="route" value="details" />
+				<param name="feed" value="recent_movies" />
+				<param name="heading" value="Recently Released Movies" />
+			</include>
+			<include content="LnRow">
+				<param name="id" value="57" />
+				<param name="route" value="details" />
+				<param name="feed" value="watchlist" />
+				<param name="heading" value="My Watchlist" />
 			</include>
 		</control>
 		<control type="group" id="9000">
 			<control type="grouplist" id="9001">
-				<left>330</left>
+				<left>84</left>
 				<top>32</top>
-				<width>940</width>
+				<width>1200</width>
 				<height>90</height>
 				<orientation>horizontal</orientation>
 				<itemgap>10</itemgap>
 				<onleft>27</onleft>
 				<onright>25</onright>
 				<include content="LnMenuItem">
+					<param name="id" value="21" />
+					<param name="width" value="145" />
+					<param name="label" value="Home" />
+					<param name="visible" value="true" />
+					<param name="onclick" value="SetFocus(61)" />
+				</include>
+				<include content="LnMenuItem">
 					<param name="id" value="22" />
-					<param name="width" value="170" />
-					<param name="label" value="$LOCALIZE[342]" />
-					<param name="visible" value="Library.HasContent(movies)" />
-					<param name="onclick" value="ActivateWindow(Videos,videodb://movies/titles/,return)" />
+					<param name="width" value="180" />
+					<param name="label" value="Movies" />
+					<param name="visible" value="true" />
+					<param name="onclick" value="RunPlugin(plugin://plugin.video.lantern/?action=movies)" />
 				</include>
 				<include content="LnMenuItem">
 					<param name="id" value="23" />
+					<param name="width" value="210" />
+					<param name="label" value="TV Shows" />
+					<param name="visible" value="true" />
+					<param name="onclick" value="RunPlugin(plugin://plugin.video.lantern/?action=tvshows)" />
+				</include>
+				<include content="LnMenuItem">
+					<param name="id" value="28" />
 					<param name="width" value="190" />
-					<param name="label" value="$LOCALIZE[20343]" />
-					<param name="visible" value="Library.HasContent(tvshows)" />
-					<param name="onclick" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)" />
+					<param name="label" value="My Lists" />
+					<param name="visible" value="true" />
+					<param name="onclick" value="RunPlugin(plugin://plugin.video.lantern/?action=lists)" />
 				</include>
 				<include content="LnMenuItem">
 					<param name="id" value="24" />
 					<param name="width" value="170" />
-					<param name="label" value="$ADDON[service.lantern.setup 30104]" />
-					<param name="visible" value="true" />
+					<param name="label" value="Live TV" />
+					<param name="visible" value="String.IsEqual(Window(home).Property(ln.tv),1)" />
 					<param name="onclick" value="ActivateWindow(Videos,plugin://plugin.video.lantern.tv/,return)" />
-				</include>
-				<include content="LnMenuItem">
-					<param name="id" value="28" />
-					<param name="width" value="150" />
-					<param name="label" value="$LOCALIZE[2]" />
-					<param name="visible" value="Library.HasContent(music)" />
-					<param name="onclick" value="ActivateWindow(Music,library://music/,return)" />
-				</include>
-				<include content="LnMenuItem">
-					<param name="id" value="29" />
-					<param name="width" value="150" />
-					<param name="label" value="$LOCALIZE[744]" />
-					<param name="visible" value="true" />
-					<param name="onclick" value="ActivateWindow(Videos,sources://video/,return)" />
 				</include>
 			</control>
 			<include content="LnIcon">
 				<param name="id" value="25" />
-				<param name="left" value="1354" />
+				<param name="left" value="1458" />
 				<param name="icon" value="lantern/search.png" />
 				<param name="label" value="$LOCALIZE[137]" />
-				<param name="onclick" value="RunScript(service.lantern.setup,search)" />
+				<param name="onclick" value="RunPlugin(plugin://plugin.video.lantern/?action=search)" />
 				<param name="onleft" value="9001" />
-				<param name="onright" value="26" />
-				<param name="colour" value="$VAR[LnIcon25]" />
-			</include>
-			<include content="LnIcon">
-				<param name="id" value="26" />
-				<param name="left" value="1458" />
-				<param name="icon" value="lantern/link.png" />
-				<param name="label" value="$ADDON[service.lantern.setup 30100]" />
-				<param name="onclick" value="RunScript(service.lantern.setup)" />
-				<param name="onleft" value="25" />
 				<param name="onright" value="27" />
-				<param name="colour" value="$VAR[LnIcon26]" />
+				<param name="colour" value="$VAR[LnIcon25]" />
 			</include>
 			<include content="LnIcon">
 				<param name="id" value="27" />
 				<param name="left" value="1562" />
 				<param name="icon" value="lantern/tune.png" />
 				<param name="label" value="$LOCALIZE[5]" />
-				<param name="onclick" value="ActivateWindow(Settings)" />
-				<param name="onleft" value="26" />
+				<param name="onclick" value="RunScript(service.lantern.setup,settings)" />
+				<param name="onleft" value="25" />
 				<param name="onright" value="9001" />
 				<param name="colour" value="$VAR[LnIcon27]" />
 			</include>

@@ -3,7 +3,7 @@
     "name": "Lantern",
     "id": "app.lantern.tv",
     "company": "Lantern",
-    "revision": 1
+    "revision": 2
   },
   "kodi": {
     "repo": "https://github.com/xbmc/xbmc",
@@ -67,7 +67,7 @@
     ]
   },
   "tmdb_api_key": "",
-  "require_addons": ["service.lantern.setup", "metadata.lantern.movies", "metadata.lantern.tvshows"],
+  "require_addons": ["plugin.video.lantern", "plugin.video.umbrella", "script.module.cocoscrapers", "service.lantern.setup", "metadata.lantern.movies", "metadata.lantern.tvshows"],
   "remove_addons": ["service.xbmc.versioncheck"],
   "remove_assets": [
     "media/splash.jpg",

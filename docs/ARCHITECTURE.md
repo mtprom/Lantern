@@ -1,4 +1,14 @@
-# Architecture and contracts (v0)
+# Architecture and contracts
+
+## Streaming home in 0.2
+
+The Estuary overlay loads eight dynamic rows from `plugin.video.lantern`. The add-on caches public and per-account responses in the profile. It sends single-use request IDs through the home window to Umbrella, which performs catalog and account operations in its own interpreter. The setup service tracks row selection, removed cards and Live TV availability. A separate flag records completion of streaming setup so an existing folder profile can upgrade without losing its playlist.
+
+The build resolves add-on versions from `distro/addons/lock.json`. The vendor and playback modules in `tools/lanternlib` adapt the pinned sources before packaging. Keep those hooks and the add-on versions together. Settings → Advanced checks for complete bundle updates.
+
+The original provisioning and library internals below remain for compatibility. The main streaming interface replaces the original local-media navigation.
+
+## Original platform
 
 Working name: **Lantern**, package `app.lantern.tv`. Both live in `distro/distro.json` and must not be hard coded elsewhere
 (add-on ids are the one exception). "Kodi" is a trademark of the XBMC Foundation, so a modified build carries its own name and

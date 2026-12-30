@@ -1,0 +1,37 @@
+{
+  "plugin.video.umbrella": {
+    "version": "6.8.05",
+    "url": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/06b7b2ac2301fc3e3bfd62f0aa498a2a48fe4d66/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.05.zip",
+    "sha256": "55586751eb1b73b8ac0224e0861111ba82d564956073be1df8ee67f0a51e7be1"
+  },
+  "script.module.certifi": {
+    "version": "2026.11.20",
+    "url": "https://ftp.fau.de/xbmc/addons/piers/script.module.certifi/script.module.certifi-2026.11.20.zip",
+    "sha256": "2485e8a479d2c2a24c5d04b9ff512d419efc91d3d8b137cf00b1b8de61b06c1b"
+  },
+  "script.module.chardet": {
+    "version": "5.1.0",
+    "url": "https://ftp.fau.de/xbmc/addons/piers/script.module.chardet/script.module.chardet-5.1.0.zip",
+    "sha256": "63bd8c75819256e39095ed0651ae7a2206e12adbf88d527582b4803b8b2a9824"
+  },
+  "script.module.cocoscrapers": {
+    "version": "1.0.32",
+    "url": "https://raw.githubusercontent.com/CocoJoe2411/repository.cocoscrapers/46166a791cc9a792ceb678ab0e1960a43af7525f/zips/script.module.cocoscrapers/script.module.cocoscrapers-1.0.32.zip",
+    "sha256": "f33b11e3fcc8967aeca65548398212ba7c806298845eac2e57ba38cd35a6436e"
+  },
+  "script.module.idna": {
+    "version": "3.10.0",
+    "url": "https://ftp.fau.de/xbmc/addons/piers/script.module.idna/script.module.idna-3.10.0.zip",
+    "sha256": "a1267f062f960fb51103b4c6609d385b33a36acc3d74b27e2a4f2cbf66b10f98"
+  },
+  "script.module.requests": {
+    "version": "2.31.0",
+    "url": "https://ftp.fau.de/xbmc/addons/piers/script.module.requests/script.module.requests-2.31.0.zip",
+    "sha256": "30fab89549032cfcf8926da6f2f0ca8775bfd1a0b8ed199ea7a89fb14c124967"
+  },
+  "script.module.urllib3": {
+    "version": "2.2.3",
+    "url": "https://ftp.fau.de/xbmc/addons/piers/script.module.urllib3/script.module.urllib3-2.2.3.zip",
+    "sha256": "cbc08498e4b39a12f246eb0e721f47ba653a92706c5fea5684fee3b2318695cf"
+  }
+}

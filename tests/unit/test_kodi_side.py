@@ -234,3 +234,22 @@ def test_people_who_have_sources_get_no_first_run_screen(kodi, service):
     assert service.first_run
     (kodi.userdata / "sources.xml").write_text("<sources><video><source><name>Mine</name></source></video></sources>")
     assert not kodi.service.Service().first_run
+
+
+@pytest.mark.parametrize("phase", ["configured", "new"])
+def test_first_upgrade_offers_accounts_once_without_resetting_old_setup(kodi, service, monkeypatch, phase):
+    from lantern.state import State
+    from lantern import streaming
+    wizard = []
+    monkeypatch.setattr(streaming, "welcome", lambda: wizard.append("welcome"))
+    service.state.phase, service.state.dismissed = phase, True
+    service.state.save()
+    service.dashboard = object()
+    service.first_run = not service.state.accounts_seen
+    service._looked.set()
+    kodi.true.add("Window.IsActive(startup) | Window.IsActive(home)")
+    service._next()
+    service._next()
+    saved = State(service.state.path)
+    assert wizard == ["welcome"] and saved.accounts_seen
+    assert saved.phase == phase and saved.dismissed

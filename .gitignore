@@ -11,3 +11,6 @@ __pycache__/
 *.keystore
 *.password
 .env
+
+# The release source includes verified add-on archives. Git stores the pins.
+/distro/addons/*.zip

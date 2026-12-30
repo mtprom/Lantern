@@ -9,6 +9,7 @@ GPL-2.0-or-later, but the build links Samba and an FFmpeg configured with versio
 | Icons in `distro/overlay/addons/skin.estuary/media/lantern/` | GPL-3.0-or-later |
 | Other files in `distro/overlay/addons/skin.estuary/` | changed Estuary files: GPL version 2, colours and artwork CC BY-SA 4.0 |
 | `distro/patches/` | the licence of the changed Kodi file, GPL-2.0-or-later |
+| `distro/addons/*.zip` | Upstream Python add-ons under their original licences listed in `NOTICE` and each archive's `addon.xml` |
 | Everything else: `addons/`, `android/`, `ci/`, `distro/`, `docs/`, `tests/`, `tools/` | GPL-2.0-or-later, `LICENSES/GPL-2.0-or-later.txt` |
 
 `metadata.lantern.movies` and `metadata.lantern.tvshows` are made at build time from Team Kodi's scrapers and keep their licences:

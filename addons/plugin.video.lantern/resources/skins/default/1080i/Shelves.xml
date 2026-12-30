@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <defaultcontrol>51</defaultcontrol>
+  <backgroundcolor>ln_bg</backgroundcolor>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ln_bg">lantern/white.png</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ln_glow">lantern/glow.png</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+    <control type="label">
+      <left>95</left>
+      <top>36</top>
+      <width>1510</width>
+      <height>80</height>
+      <label>$INFO[Window.Property(title)]</label>
+      <font>font40_title</font>
+      <textcolor>ln_text</textcolor>
+      <aligny>center</aligny>
+    </control>
+    <control type="label">
+      <left>1535</left>
+      <top>36</top>
+      <width>277</width>
+      <height>80</height>
+      <label>$INFO[Window.Property(count)]</label>
+      <font>font27</font>
+      <textcolor>ln_dim</textcolor>
+      <aligny>center</aligny>
+      <align>right</align>
+    </control>
+    <control type="label">
+      <left>97</left>
+      <top>134</top>
+      <width>1500</width>
+      <height>55</height>
+      <label>$INFO[Window.Property(row51)]</label>
+      <font>font32_title</font>
+      <textcolor>ln_accent</textcolor>
+      <aligny>center</aligny>
+    </control>
+    <control type="list" id="51">
+      <left>92</left>
+      <top>196</top>
+      <width>1740</width>
+      <height>389</height>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+      <orientation>horizontal</orientation>
+      <itemlayout width="248" height="388">
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_tile">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+        </control>
+        <control type="image">
+          <left>10</left>
+          <top>10</top>
+          <width>222</width>
+          <height>308</height>
+          <texture>$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>!String.IsEmpty(ListItem.Art(poster))</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>String.IsEmpty(ListItem.Art(poster))</visible>
+        </control>
+      </itemlayout>
+      <focusedlayout width="248" height="388">
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_tile">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+          <visible>!Control.HasFocus(51)</visible>
+        </control>
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_accent">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+          <visible>Control.HasFocus(51)</visible>
+        </control>
+        <control type="image">
+          <left>10</left>
+          <top>10</top>
+          <width>222</width>
+          <height>308</height>
+          <texture>$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_on_accent</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <scroll>true</scroll>
+          <visible>!String.IsEmpty(ListItem.Art(poster)) + Control.HasFocus(51)</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_on_accent</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <scroll>true</scroll>
+          <visible>String.IsEmpty(ListItem.Art(poster)) + Control.HasFocus(51)</visible>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>!String.IsEmpty(ListItem.Art(poster)) + !Control.HasFocus(51)</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>String.IsEmpty(ListItem.Art(poster)) + !Control.HasFocus(51)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="label">
+      <left>97</left>
+      <top>597</top>
+      <width>1500</width>
+      <height>55</height>
+      <label>$INFO[Window.Property(row52)]</label>
+      <font>font32_title</font>
+      <textcolor>ln_accent</textcolor>
+      <aligny>center</aligny>
+    </control>
+    <control type="list" id="52">
+      <left>92</left>
+      <top>659</top>
+      <width>1740</width>
+      <height>389</height>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+      <orientation>horizontal</orientation>
+      <itemlayout width="248" height="388">
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_tile">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+        </control>
+        <control type="image">
+          <left>10</left>
+          <top>10</top>
+          <width>222</width>
+          <height>308</height>
+          <texture>$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>!String.IsEmpty(ListItem.Art(poster))</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>String.IsEmpty(ListItem.Art(poster))</visible>
+        </control>
+      </itemlayout>
+      <focusedlayout width="248" height="388">
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_tile">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+          <visible>!Control.HasFocus(52)</visible>
+        </control>
+        <control type="image">
+          <left>3</left>
+          <top>3</top>
+          <width>236</width>
+          <height>378</height>
+          <texture colordiffuse="ln_accent">lantern/white.png</texture>
+          <aspectratio>stretch</aspectratio>
+          <visible>Control.HasFocus(52)</visible>
+        </control>
+        <control type="image">
+          <left>10</left>
+          <top>10</top>
+          <width>222</width>
+          <height>308</height>
+          <texture>$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_on_accent</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <scroll>true</scroll>
+          <visible>!String.IsEmpty(ListItem.Art(poster)) + Control.HasFocus(52)</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_on_accent</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <scroll>true</scroll>
+          <visible>String.IsEmpty(ListItem.Art(poster)) + Control.HasFocus(52)</visible>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>321</top>
+          <width>212</width>
+          <height>52</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font25_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>!String.IsEmpty(ListItem.Art(poster)) + !Control.HasFocus(52)</visible>
+        </control>
+        <control type="label">
+          <left>12</left>
+          <top>159</top>
+          <width>218</width>
+          <height>66</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font30_title</font>
+          <textcolor>ln_text</textcolor>
+          <aligny>center</aligny>
+          <align>center</align>
+          <visible>String.IsEmpty(ListItem.Art(poster)) + !Control.HasFocus(52)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+  </controls>
+</window>

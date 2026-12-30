@@ -20,7 +20,7 @@ from .state import State
 
 BAKED = "special://xbmc/system/lantern/profile.json"
 OPEN_MESSAGE = "open_setup"
-HOME_MESSAGES = ("remove_card", "home_menu")  # from Home.xml and system/keymaps/lantern.xml
+HOME_MESSAGES = ("remove_card", "home_menu", "row_up", "row_down")  # from Home.xml and system/keymaps/lantern.xml
 RETRY_SECONDS = 15
 HOME = 10000
 
@@ -81,6 +81,7 @@ class Service:
         self.rematcher = Rematcher(self.port, log)
         self.inbox = Inbox(os.path.join(self.folder, "inbox"), self.provisioner, ui.confirm_untrusted, log, self._problem)
         self.home = self.monitor.home = Home(self.port, self.folder)
+        self.dashboard = None
         self.window = None
         self._controllers = []    # of closed screens too, while their phone page may still ask for its answer
         self._resume = self.state.resume
@@ -164,8 +165,9 @@ class Service:
                 self.inbox.process()
                 self._looked.set()
                 self.provisioner.tick()
-                self.home.tick()
-                if self.window is None:
+                if not self.dashboard:
+                    self.home.tick()
+                if self.window is None and not self.dashboard:
                     self.rematcher.tick()
             except Exception as err:
                 log("housekeeping: %s: %s" % (type(err).__name__, err), xbmc.LOGERROR)
@@ -253,12 +255,20 @@ class Service:
         elif self._resume:
             # The flag stays in the file until the window closes, so the screen comes back after a crash.
             self._resume = not self.open_window(resume=(self.state.follow, self.state.autoplay))
+        elif self.dashboard and self._first_screen_due():
+            from .streaming import welcome
+            welcome()
+            self.state.accounts_seen = True
+            self.state.save()
+            self.first_run = False
+            self._leave_start_page()
         elif self.monitor.open_requested.is_set() or self._first_screen_due():
             if self.open_window():
                 self.monitor.open_requested.clear()  # a request made while the window was open is answered too
         else:
             return
-        self.first_run = self.first_run and self.state.phase == "new" and not self.state.dismissed
+        if not self.dashboard:
+            self.first_run = self.first_run and self.state.phase == "new" and not self.state.dismissed
         self._tell_start_page()
 
     def _answer_home(self):
@@ -267,11 +277,17 @@ class Service:
         condition = xbmc.getCondVisibility
         if not request or not condition("Window.IsActive(home) + !System.HasModalDialog"):
             return
+        if self.dashboard and request in ("row_up", "row_down"):
+            self.dashboard.tick(-1 if request == "row_up" else 1)
+            return
         if request == "home_menu" and not condition("Control.HasFocus(50)"):
             xbmc.executebuiltin("Action(ContextMenu)")
             return
         path = xbmc.getInfoLabel("Container(50).ListItem.Property(path)")
         if request == "home_menu" and xbmcgui.Dialog().contextmenu([ui.text(30130)]) != 0:
+            return
+        if self.dashboard:
+            self.dashboard.hide(xbmc.getInfoLabel("Container(50).ListItem.Property(key)"))
             return
         title = self.home.remove(path)
         if title:
@@ -279,13 +295,20 @@ class Service:
 
     def _first_screen_due(self):
         # Someone who pressed Back on the start page and is already looking at another window is left alone until they return.
-        return (self.first_run and self.state.phase == "new" and self._looked.is_set()
+        return (self.first_run and (self.dashboard or self.state.phase == "new") and self._looked.is_set()
                 and xbmc.getCondVisibility("Window.IsActive(startup) | Window.IsActive(home)"))
 
     def run(self):
         # First thing, before other add-ons use the network: Kodi reads passwords.xml on the first network access of
         # the session, so a login written now can work without a restart.
         ui.sweep()
+        if xbmc.getCondVisibility("System.AddonIsEnabled(plugin.video.lantern)"):
+            from .streaming import Dashboard
+            self.dashboard = Dashboard(self.folder)
+            self.monitor.home = None
+            # 0.1 users may already have completed or skipped the old folder wizard.
+            self.first_run = not self.state.accounts_seen
+
         worker = threading.Thread(target=self._housekeeping, daemon=True)
         try:
             self._tell_start_page()
@@ -293,9 +316,12 @@ class Service:
             self._apply_baked()
             worker.start()
             started = False
-            while not self.monitor.waitForAbort(0.25):
+            while not self.monitor.waitForAbort(0.1 if self.dashboard else 0.25):
                 self._answer_home()
-                self.home.steady()
+                if self.dashboard:
+                    self.dashboard.tick()
+                else:
+                    self.home.steady()
                 started = started or xbmc.getCondVisibility("Window.IsVisible(home) | Window.IsActive(startup)")
                 # Kodi refuses to open a window over a modal dialog, such as the question about a file from another app.
                 if started and not xbmc.getCondVisibility("System.HasModalDialog | Player.HasVideo"):

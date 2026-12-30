@@ -1,32 +1,27 @@
-# Lantern VERSION
+# Lantern 0.2.0
 
-First public test version. It is based on Kodi 22.0rc2. Powered by Kodi. Not approved by or associated with the XBMC Foundation.
+Lantern now opens directly into movie and TV browsing. The Mauve home screen keeps Continue Watching first, removes the top-left wordmark and hides empty rows.
 
-## Install
+## Changes
 
-In the app Downloader on your TV, enter:
+- Browse movies and TV shows by category, filter poster grids, search titles and open details, seasons and episodes.
+- Connect TorBox and Trakt from the TV using a phone. Skip either prompt and return through Settings → Accounts.
+- Use My Lists for Trakt history, watchlists, recommendations and saved lists. Hold OK on a Continue Watching card to hide it.
+- Umbrella 6.8.05 and CocoScrapers 1.0.32 are bundled. Automatic selection prefers cached 1080p sources with evidence of English subtitles. Subtitles start off. Use Choose source for manual selection.
+- Change audio and subtitles from the player. Cancel the next-episode countdown with Back.
+- Add an M3U playlist in Settings → Live TV. Live TV then appears on Home. Previously saved playlists are retained on a same-key update.
+- The original shared-folder wizard and local library rows are no longer on the home screen. Existing library data is retained on update.
 
-`https://github.com/mtprom/lantern/releases/latest/download/lantern.apk`
+## Installation
 
-`lantern.apk` works on 32-bit and 64-bit devices with Android 7 or later.
+Use the universal `lantern.apk` on ARM Android TV or Fire OS with Android 7 or newer. Vega OS is unsupported. Install over an older copy only when both APKs have the same signer. Uninstalling clears app data.
 
-## What is in it
+After publication the Downloader address is [lantern.apk](https://github.com/mtprom/lantern/releases/latest/download/lantern.apk). Before publication this address still points to the previous release.
 
-* A home screen with Continue Watching, films and series. A title can be removed from Continue Watching without deleting anything
-* Setup from your phone with a QR code
-* Live TV from your own M3U playlist
-* Among several copies in your own library, 1080p and English subtitles are preferred
-* Purple colour themes
+## Limits
 
-It contains no media, no sources and no third-party streaming add-ons.
+Use only content you are authorized to access. The service availability filter uses the US catalog. Trailer links open through Android. TorBox cloud entries may remain after playback. The three automatic attempts cover source resolution. Device decoder errors can still require manual selection. Intro and credits controls depend on timing data.
 
-## Known limits
+Physical Fire TV hardware, live account sync and authenticated TorBox playback still need validation. This build uses upstream service client keys. Availability depends on the providers.
 
-* Not tested on a physical device. Speed, hardware decoding, HDR, surround sound and remotes are unknown.
-* The first start can take several minutes.
-* The file `lantern.apk` passed the checks of the build tool but has not been started on an ARM device.
-
-## Source code
-
-`lantern-source.tar.gz` is the complete source of these files: Kodi with our patches, all libraries and the build tools. The licence is the
-GNU General Public License, version 3 or later.
+Powered by Kodi 22.0rc2. Not approved by or associated with the XBMC Foundation. The corresponding source is in `lantern-source.tar.gz`. See `NOTICE` and `docs/LICENSE.md` for licenses.

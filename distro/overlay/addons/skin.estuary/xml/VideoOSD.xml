@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     DialogSeekBar draws the time and seek position above the remote controls. -->
+<window>
+	<defaultcontrol always="true">602</defaultcontrol>
+	<onload condition="!Player.PauseEnabled">SetFocus(603)</onload>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="group">
+			<visible>![Window.IsVisible(1101) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(osdsubtitlesettings)]</visible>
+			<include>Animation_BottomSlide</include>
+			<bottom>0</bottom>
+			<height>112</height>
+			<control type="image">
+				<width>1920</width><height>112</height>
+				<texture colordiffuse="ln_bg">lantern/white.png</texture>
+			</control>
+			<control type="button" id="87">
+				<include>HiddenObject</include>
+				<visible>Player.SeekEnabled</visible>
+				<onup>201</onup><ondown>201</ondown>
+				<onleft>StepBack</onleft><onright>StepForward</onright>
+				<onclick>SetFocus(201)</onclick>
+			</control>
+			<control type="grouplist" id="201">
+				<left>80</left><top>14</top><width>1760</width><height>84</height>
+				<orientation>horizontal</orientation><align>center</align><itemgap>24</itemgap>
+				<onup>87</onup><ondown>noop</ondown>
+				<include content="LnPlayerButton">
+					<param name="id" value="601"/><param name="label" value="Back"/>
+					<param name="visible" value="Player.SeekEnabled"/><param name="click" value="StepBack"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="602"/><param name="label" value="$VAR[LnPause]"/>
+					<param name="visible" value="Player.PauseEnabled"/><param name="click" value="PlayerControl(Play)"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="604"/><param name="label" value="Forward"/>
+					<param name="visible" value="Player.SeekEnabled"/><param name="click" value="StepForward"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="603"/><param name="label" value="Stop"/>
+					<param name="click" value="PlayerControl(Stop)"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="605"/><param name="label" value="Audio"/>
+					<param name="click" value="ActivateWindow(osdaudiosettings)"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="606"/><param name="label" value="Subtitles"/>
+					<param name="click" value="ActivateWindow(osdsubtitlesettings)"/>
+				</include>
+				<include content="LnPlayerButton">
+					<param name="id" value="607"/><param name="label" value="Video"/>
+					<param name="click" value="ActivateWindow(osdvideosettings)"/>
+				</include>
+			</control>
+		</control>
+	</controls>
+</window>

@@ -43,6 +43,7 @@ class State:
         self.phase = "new"
         self.applied = []
         self.dismissed = False
+        self.accounts_seen = False
         self.follow = []
         self.resume = False
         self.autoplay = False
@@ -53,6 +54,7 @@ class State:
                 if data.get("phase") in ("new", "configured"):
                     self.phase = data["phase"]
                 self.applied = [h for h in data.get("applied", []) if isinstance(h, str)]
+                self.accounts_seen = data.get("accounts_seen") is True
                 self.dismissed = data.get("dismissed") is True
                 self.resume = data.get("resume") is True
                 self.autoplay = data.get("autoplay") is True
@@ -62,7 +64,7 @@ class State:
 
     def save(self):
         data = {"version": VERSION, "phase": self.phase, "applied": self.applied[-100:],
-                "dismissed": self.dismissed, "resume": self.resume,
+                "dismissed": self.dismissed, "accounts_seen": self.accounts_seen, "resume": self.resume,
                 "autoplay": self.autoplay, "follow": self.follow}
         write_atomic(self.path, json.dumps(data, indent=1).encode())
 
